@@ -34,7 +34,7 @@ export function injectSecurityMeta(html: string): string {
  */
 export function securityMeta(): Plugin {
   return {
-    name: 'spl-formatter:security-meta',
+    name: 'makepretty:security-meta',
     apply: 'build',
     transformIndexHtml: {
       order: 'post',
@@ -57,7 +57,7 @@ export function replaceBuildInfo(html: string, info: BuildInfo): string {
 
 export function buildInfo(info: BuildInfo): Plugin {
   return {
-    name: 'spl-formatter:build-info',
+    name: 'makepretty:build-info',
     transformIndexHtml: {
       order: 'pre',
       handler: (html) => replaceBuildInfo(html, info),

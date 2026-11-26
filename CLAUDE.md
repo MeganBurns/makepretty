@@ -1,4 +1,4 @@
-# CLAUDE.md — SPL Formatter (working title)
+# CLAUDE.md — makepretty (codename)
 
 A free, browser-only syntax highlighter and formatter for Splunk SPL, hosted on GitHub Pages.
 Users paste messy SPL → press Format → copy clean, coloured SPL. Nothing ever leaves the browser.
@@ -29,8 +29,10 @@ Users paste messy SPL → press Format → copy clean, coloured SPL. Nothing eve
 
 ## 3. Legal and branding rules
 
-- **Name:** must not start with or be confusingly similar to "Splunk". Use the pattern
-  "<Name> — a formatter for Splunk® SPL". No "splunk" in the domain, repo name, repo org, or package name.
+- **Name:** current codename **makepretty** (styled `| makepretty`; packages `@makepretty/*`), tagline
+  "Format and highlight Splunk® SPL searches, right in your browser". The final name is TBD; whatever is picked must
+  follow these rules too. The name must not start with or be confusingly similar to "Splunk". Page title pattern:
+  "<Name> — <tagline>". No "splunk" in the domain, repo name, repo org, or package name.
 - **No Splunk logos**, chevron, or look-alike marks. Themes may resemble Splunk's editor colours, but not its branding.
 - **Footer disclaimer (required):** "Not affiliated with or endorsed by Splunk LLC or Cisco.
   Splunk is a trademark or registered trademark of Splunk LLC in the United States and other countries."
@@ -270,7 +272,7 @@ that skips. Before launch, configure it and restore `docs/later/ci-lighthouse.ym
   If the site is ever removed, delete the DNS records first (otherwise someone could take over the domain).
 - **Service worker** (vite-plugin-pwa, `registerType: 'prompt'`): pre-caches the hashed files only, scoped to the base path,
   shows a "new version available — reload" prompt. Keep a tested **kill-switch worker** at `packages/web/public/sw-kill.js`, documented in the runbook.
-- **Offline single-file build:** `npm run build:offline` (vite-plugin-singlefile) → `packages/web/dist-offline/spl-formatter.html`,
+- **Offline single-file build:** `npm run build:offline` (vite-plugin-singlefile) → `packages/web/dist-offline/makepretty.html`,
   attached to every GitHub Release for air-gapped and locked-down environments.
 
 ## 9. State and share links
@@ -326,7 +328,7 @@ Flaky tests: 1 retry in CI only; traces saved on failure. A test that only passe
 | `typecheck` | `tsc -b` across workspaces |
 | `test` | Vitest (unit, expected-output, random-input with `FUZZ_RUNS`) |
 | `build` | Builds core + web → `packages/web/dist` (respects `BASE_PATH`, injects the security policy) |
-| `build:offline` | Single-file build → `packages/web/dist-offline/spl-formatter.html` |
+| `build:offline` | Single-file build → `packages/web/dist-offline/makepretty.html` |
 | `size` | size-limit against `packages/web/dist` |
 | `test:e2e` | Playwright against `vite preview` of the existing `dist` (accepts `--project=<browser>`) |
 | `test:smoke` | Playwright smoke suite against `SMOKE_URL` |

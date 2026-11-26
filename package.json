@@ -1,10 +1,10 @@
 {
-  "name": "spl-formatter-workspace",
+  "name": "makepretty-workspace",
   "private": true,
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MeganBurns/SplunkFormatter.git"
+    "url": "git+https://github.com/MeganBurns/makepretty.git"
   },
   "type": "module",
   "packageManager": "npm@12.2.3",
@@ -20,7 +20,7 @@
     "lint:lockfile": "lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity --validate-package-names",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "build": "tsc -b && npm run build -w @spl-formatter/web",
+    "build": "tsc -b && npm run build -w @makepretty/web",
     "build:offline": "node scripts/not-configured.mjs build:offline \"Phase 4 (vite-plugin-singlefile)\"",
     "size": "size-limit",
     "test:e2e": "playwright test",

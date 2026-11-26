@@ -31,7 +31,7 @@ export default defineConfig({
   ],
   webServer: {
     // vite.config.ts reads BASE_PATH, so preview serves dist under the same base it was built with.
-    command: `npm run preview -w @spl-formatter/web -- --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: `npm run preview -w @makepretty/web -- --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: baseURL,
     reuseExistingServer: !CI,
     timeout: 30_000,

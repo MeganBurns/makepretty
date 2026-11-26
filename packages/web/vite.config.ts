@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { buildInfo, securityMeta } from './build/html-plugins.ts';
 import { securityTxt } from './build/security-txt.ts';
-// Read from core's source, not `@spl-formatter/core` (the package's `exports` map points only at
+// Read from core's source, not `@makepretty/core` (the package's `exports` map points only at
 // `dist/index.js`). Vite must load this config file to run `vite preview`, so resolving the
 // package import would require packages/core/dist to exist even just to serve an already-built
 // packages/web/dist — this relative import needs only the source file, which is always present.

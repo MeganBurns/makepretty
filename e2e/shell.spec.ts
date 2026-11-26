@@ -19,7 +19,7 @@ for (const path of ['./', './404.html']) {
 
 test('main page loads and its script runs under the policy', async ({ page }) => {
   await page.goto('./');
-  await expect(page).toHaveTitle(/SPL Formatter/);
+  await expect(page).toHaveTitle(/makepretty/);
   await expect(page.locator('html')).toHaveAttribute('data-app', 'ready');
   await expect(page.getByRole('region', { name: 'SPL editor' })).toBeVisible();
 });

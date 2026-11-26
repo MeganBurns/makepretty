@@ -7,7 +7,7 @@ Only the version currently deployed from `main` is supported.
 ## Reporting a vulnerability
 
 Please report privately through GitHub:
-<https://github.com/MeganBurns/SplunkFormatter/security/advisories/new>
+<https://github.com/MeganBurns/makepretty/security/advisories/new>
 
 Don't open a public issue for security problems. This is a volunteer project, so responses are best effort;
 we aim to acknowledge reports within a week.

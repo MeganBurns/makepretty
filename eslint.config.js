@@ -42,7 +42,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@spl-formatter/web', '@spl-formatter/web/*', '**/web/**'],
+              group: ['@makepretty/web', '@makepretty/web/*', '**/web/**'],
               message: 'core must not import from web.',
             },
           ],
