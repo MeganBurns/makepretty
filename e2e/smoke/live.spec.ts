@@ -19,7 +19,7 @@ test('live site loads with the security policy and makes no outbound requests', 
     // Cache-buster on the HTML only, so a stale CDN copy is less likely on retry.
     const res = await page.goto(`./?smoke=${Date.now()}`, { waitUntil: 'networkidle' });
     expect(res?.status()).toBe(200);
-    await expect(page).toHaveTitle(/SPL Formatter/, { timeout: 5_000 });
+    await expect(page).toHaveTitle(/makepretty/, { timeout: 5_000 });
     await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
       'content',
       CSP_POLICY,

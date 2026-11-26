@@ -1,5 +1,5 @@
 {
-  "name": "@spl-formatter/web",
+  "name": "@makepretty/web",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
@@ -11,6 +11,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@spl-formatter/core": "0.0.0"
+    "@makepretty/core": "0.0.0"
   }
 }

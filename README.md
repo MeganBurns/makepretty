@@ -1,6 +1,8 @@
-# SPL Formatter — a formatter for Splunk® SPL
+# | makepretty
 
-> "SPL Formatter" is a working title; the final name is not decided yet.
+**Format and highlight Splunk® SPL searches, right in your browser.**
+
+> "makepretty" is a codename; the final name is not decided yet.
 
 A free syntax highlighter and formatter for Splunk SPL that runs entirely in your browser.
 Paste a messy query, press **Format**, copy clean, coloured SPL. Nothing you type ever leaves the browser.

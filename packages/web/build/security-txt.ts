@@ -53,7 +53,7 @@ export function securityTxtContent(): string {
 /** Emits /.well-known/security.txt into the build output. */
 export function securityTxt(): Plugin {
   return {
-    name: 'spl-formatter:security-txt',
+    name: 'makepretty:security-txt',
     apply: 'build',
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: SECURITY_TXT_PATH, source: securityTxtContent() });

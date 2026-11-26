@@ -60,7 +60,7 @@ jobs:
       - name: Assemble release files
         run: |
           mkdir -p release
-          cp packages/web/dist-offline/spl-formatter.html release/
+          cp packages/web/dist-offline/makepretty.html release/
           npm sbom --sbom-format spdx --omit dev > release/sbom.spdx.json
           (cd release && sha256sum -- * > SHA256SUMS.txt)
           cat release/SHA256SUMS.txt
