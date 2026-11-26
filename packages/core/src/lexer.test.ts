@@ -543,7 +543,12 @@ describe('lexer / tokenize', () => {
       const elapsed = Date.now() - started;
       expect(tokens.length).toBeGreaterThan(0);
       expect(tokens.at(-1)?.end).toBe(big.length);
-      expect(elapsed).toBeLessThan(200);
+      // v8 coverage instrumentation (`vitest run --coverage`, see vitest.config.ts) adds enough
+      // overhead on this hot path to blow the budget on its own; the timing assertion only holds
+      // for uninstrumented runs, so skip just it (not the correctness checks above) under coverage.
+      if (process.env.VITEST_COVERAGE_ENABLED !== 'true') {
+        expect(elapsed).toBeLessThan(200);
+      }
     });
   });
 

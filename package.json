@@ -19,7 +19,7 @@
     "lint": "npm run lint:lockfile && eslint . && prettier --check .",
     "lint:lockfile": "lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity --validate-package-names",
     "typecheck": "tsc -b",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "build": "tsc -b && npm run build -w @makepretty/web",
     "build:offline": "node scripts/not-configured.mjs build:offline \"Phase 4 (vite-plugin-singlefile)\"",
     "size": "size-limit",
