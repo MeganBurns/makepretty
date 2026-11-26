@@ -1,13 +1,5 @@
 import { defineConfig } from 'vitest/config';
 
-// v8 coverage instrumentation adds enough overhead to blow lexer.test.ts's own "1 MB in under
-// 200ms" perf budget. Flag it here, in the main process before test workers spawn (workers
-// inherit process.env), so that one test can skip just its timing assertion when coverage is on,
-// without weakening the budget for a plain `vitest run`.
-if (process.argv.includes('--coverage')) {
-  process.env.VITEST_COVERAGE_ENABLED = 'true';
-}
-
 export default defineConfig({
   test: {
     include: [

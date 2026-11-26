@@ -532,24 +532,8 @@ describe('lexer / tokenize', () => {
       expect(tokens.every((t) => t.type === 'LBRACKET')).toBe(true);
       expect(elapsed).toBeLessThan(1000);
     });
-
-    it('lexes 1 MB of input in under 200ms', () => {
-      const big = 'index=main foo=bar '.repeat(60_000).slice(0, 1_000_000);
-      const started = Date.now();
-      let tokens: ReturnType<typeof tokenize> = [];
-      expect(() => {
-        tokens = tokenize(big);
-      }).not.toThrow();
-      const elapsed = Date.now() - started;
-      expect(tokens.length).toBeGreaterThan(0);
-      expect(tokens.at(-1)?.end).toBe(big.length);
-      // v8 coverage instrumentation (`vitest run --coverage`, see vitest.config.ts) adds enough
-      // overhead on this hot path to blow the budget on its own; the timing assertion only holds
-      // for uninstrumented runs, so skip just it (not the correctness checks above) under coverage.
-      if (process.env.VITEST_COVERAGE_ENABLED !== 'true') {
-        expect(elapsed).toBeLessThan(200);
-      }
-    });
+    // The "lexes 1 MB in under Nms" perf test lives in lexer.perf.test.ts, run only by
+    // `npm run test:perf` (no coverage) — see that file for why.
   });
 
   describe('property-based invariants (fast-check, FUZZ_RUNS=' + runs + ')', () => {

@@ -8,18 +8,12 @@ CLAUDE.md §5 says the lexer's `BOOLEAN` token covers `AND OR NOT XOR`, that "in
 boolean; lowercase `and` is a plain search term," and asks us to check eval/where's case rules against Splunk's
 docs before relying on that in the lexer.
 
-Splunk's own documentation ("Boolean expressions with logical operators," Splunk Enterprise 9.4) says:
-
-> "The Splunk search processing language (SPL) supports the following logical operators in Boolean expressions:
-> AND, OR, NOT, and XOR."
-
-> "The operators must be capitalized."
-
-Neither sentence is scoped to the `search` command only. The same page's "Order of evaluation" section describes
-a *precedence* difference, not a *case* difference, between contexts:
-
-> "The search command evaluates OR before AND operators (XOR is not supported). The eval and where commands
-> evaluate AND before OR operators."
+Splunk's own documentation ("Boolean expressions with logical operators," Splunk Enterprise 9.4) identifies
+exactly four logical operators for SPL Boolean expressions — `AND`, `OR`, `NOT` and `XOR` — and says each one
+must be written in capitals. Neither point is scoped to the `search` command only. The same page's "Order of
+evaluation" section describes a *precedence* difference, not a *case* difference, between contexts: `search`
+evaluates its `OR` before its `AND` and doesn't support `XOR` at all, while `eval` and `where` evaluate `AND`
+before `OR`.
 
 `XOR` is only available in `eval`/`where`, not in a plain `search` term — that is a parser/semantics concern
 (operator availability), not a lexing concern. No Splunk doc page found states a different case-sensitivity rule

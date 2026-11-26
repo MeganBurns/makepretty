@@ -19,14 +19,15 @@
     "lint": "npm run lint:lockfile && eslint . && prettier --check .",
     "lint:lockfile": "lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity --validate-package-names",
     "typecheck": "tsc -b",
-    "test": "vitest run --coverage",
+    "test": "vitest run --coverage --exclude '**/lexer.perf.test.ts'",
+    "test:perf": "vitest run packages/core/src/lexer.perf.test.ts",
     "build": "tsc -b && npm run build -w @makepretty/web",
     "build:offline": "node scripts/not-configured.mjs build:offline \"Phase 4 (vite-plugin-singlefile)\"",
     "size": "size-limit",
     "test:e2e": "playwright test",
     "test:smoke": "playwright test -c playwright.smoke.config.ts",
     "lhci": "node scripts/not-configured.mjs lhci \"a later step; Lighthouse CI is parked, see docs/later/README.md\"",
-    "verify": "npm run lint && npm run typecheck && npm run test && npm run build && npm run size && npm run test:e2e -- --project=chromium && npm run lhci"
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run test:perf && npm run build && npm run size && npm run test:e2e -- --project=chromium && npm run lhci"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
