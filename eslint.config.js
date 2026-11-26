@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import noUnsanitized from 'eslint-plugin-no-unsanitized';
 import tseslint from 'typescript-eslint';
 import { banRules } from './eslint.bans.js';
+import { coreSrcImportOptions, webImportOptions } from './eslint.core-bans.js';
 
 export default tseslint.config(
   {
@@ -37,17 +38,7 @@ export default tseslint.config(
     // CLAUDE.md §4: core never imports from web, the DOM, or any browser global.
     files: ['packages/core/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@makepretty/web', '@makepretty/web/*', '**/web/**'],
-              message: 'core must not import from web.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', webImportOptions],
       'no-restricted-globals': [
         'error',
         ...[
@@ -75,6 +66,16 @@ export default tseslint.config(
           message: 'core is pure TS: no browser or Node globals (CLAUDE.md §4).',
         })),
       ],
+    },
+  },
+  {
+    // CLAUDE.md §4: core's own non-test source stays Node-free too (its tests may use Node, e.g.
+    // FUZZ_RUNS). Restates the web-import ban above alongside the Node ban: flat config doesn't merge
+    // a rule's options across matching blocks, so this file scope needs the union, not just the delta.
+    files: ['packages/core/src/**/*.ts'],
+    ignores: ['packages/core/src/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': ['error', coreSrcImportOptions],
     },
   },
 );
