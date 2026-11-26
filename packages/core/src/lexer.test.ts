@@ -345,6 +345,39 @@ const extraCases: Case[] = [
     input: '[search index=b',
     expected: ['LBRACKET', 'WORD', 'WHITESPACE', 'WORD', 'OPERATOR', 'WORD'],
   },
+  {
+    name: 'bare < and <= are OPERATOR too, not just > and >=',
+    input: 'eval ok=if(a<5 AND b<=10, 1, 0)',
+    expected: [
+      'WORD',
+      'WHITESPACE',
+      'WORD',
+      'OPERATOR',
+      'WORD',
+      'LPAREN',
+      'WORD',
+      'OPERATOR',
+      'NUMBER',
+      'WHITESPACE',
+      'BOOLEAN',
+      'WHITESPACE',
+      'WORD',
+      'OPERATOR',
+      'NUMBER',
+      'COMMA',
+      'WHITESPACE',
+      'NUMBER',
+      'COMMA',
+      'WHITESPACE',
+      'NUMBER',
+      'RPAREN',
+    ],
+  },
+  {
+    name: "earliest= with a digit value but no unit letter isn't a relative-time shape, so it stays WORD/OPERATOR/NUMBER",
+    input: 'earliest=123 host=foo',
+    expected: ['WORD', 'OPERATOR', 'NUMBER', 'WHITESPACE', 'WORD', 'OPERATOR', 'WORD'],
+  },
 ];
 
 describe('lexer / tokenize', () => {
@@ -377,9 +410,23 @@ describe('lexer / tokenize', () => {
     expect(tokens).toEqual([{ type: 'QUOTED_FIELD', value: "'field name'", start: 0, end: 12 }]);
   });
 
+  it('an escaped quote inside a QUOTED_FIELD does not terminate it', () => {
+    const input = "'a\\'b'";
+    expect(tokenize(input)).toEqual([
+      { type: 'QUOTED_FIELD', value: input, start: 0, end: input.length },
+    ]);
+  });
+
   it('a macro-only input is a single MACRO token', () => {
     const input = '`just a macro`';
     expect(tokenize(input)).toEqual([{ type: 'MACRO', value: input, start: 0, end: input.length }]);
+  });
+
+  it('a short backtick run inside a comment does not close it early', () => {
+    const input = '```a``b```';
+    expect(tokenize(input)).toEqual([
+      { type: 'COMMENT', value: input, start: 0, end: input.length },
+    ]);
   });
 
   it('a comment-only input is a single COMMENT token', () => {
