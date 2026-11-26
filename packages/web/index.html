@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SPL Formatter — a formatter for Splunk® SPL</title>
+    <meta
+      name="description"
+      content="Free SPL formatter and syntax highlighter. Paste a Splunk query, format it, copy clean SPL. Runs entirely in your browser — your query never leaves your device."
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <h1>SPL Formatter</h1>
+      <span class="toolbar-tagline">a formatter for Splunk® SPL</span>
+      <div class="toolbar-actions" role="toolbar" aria-label="Editor actions"></div>
+    </header>
+    <main>
+      <div id="editor" class="editor-box" role="region" aria-label="SPL editor"></div>
+    </main>
+    <footer>
+      <p>
+        Not affiliated with or endorsed by Splunk LLC or Cisco. Splunk is a trademark or registered
+        trademark of Splunk LLC in the United States and other countries.
+      </p>
+      <p class="version">v%APP_VERSION% · style v%STYLE_VERSION% · dictionary —</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

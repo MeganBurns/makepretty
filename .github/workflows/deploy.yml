@@ -1,0 +1,129 @@
+# Deploy — build once, test that exact build, deploy it, then smoke-test the live site.
+# Actions are pinned to full commit SHAs (CLAUDE.md §13); Dependabot keeps them current.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No dependency cache on the path that produces the live site (defence against cache poisoning).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          # setup-node v6+ caches npm automatically when package.json has `packageManager`; keep this job cache-free.
+          package-manager-cache: false
+      - name: Install npm from packageManager
+        run: bash scripts/setup-npm.sh
+      - id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - run: npm ci
+      - run: npm audit signatures
+      - run: npm run test
+      - name: Build (with Pages base path)
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npm run build
+      - run: npm run size
+      - name: Install Playwright (chromium)
+        run: npx playwright install --with-deps chromium
+      - name: E2E against the exact artifact being shipped
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npm run test:e2e -- --project=chromium
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: packages/web/dist
+          retention-days: 30
+          # v4+ drops dotfiles by default; keep v3 behaviour so .well-known/security.txt ships.
+          include-hidden-files: true
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  smoke:
+    name: smoke (live site)
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          # Cache-free like the build job (CLAUDE.md §6a); setup-node v6+ auto-caches when `packageManager` is set.
+          package-manager-cache: false
+      - name: Install npm from packageManager
+        run: bash scripts/setup-npm.sh
+      - run: npm ci
+      - run: npm audit signatures
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke test live site (retries for CDN delay)
+        env:
+          SMOKE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: npm run test:smoke
+
+  report-failure:
+    name: report-failure
+    needs: [build, deploy, smoke]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Deploy or live smoke test failed ($SHA)" \
+            --label "deploy-failure" \
+            --body "Run: $RUN_URL
+
+          Rollback options (see docs/runbook.md):
+          1. Revert the bad commit (auto-redeploys), or
+          2. Re-run the deploy job of the last good commit." \
+          || gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Deploy or live smoke test failed ($SHA)" \
+            --body "Run: $RUN_URL — see docs/runbook.md for rollback."

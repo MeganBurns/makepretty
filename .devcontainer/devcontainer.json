@@ -1,0 +1,39 @@
+{
+  "name": "REPO",
+
+  // Generic, non-root base image. No cloud/VCS-specific tooling baked in
+  // beyond what's added explicitly via "features" below.
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+
+  "features": {
+    // Tracks whatever Node.js release is current LTS at build time.
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "lts"
+    },
+    // Requested explicitly: GitHub CLI (`gh`).
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+
+  // The Node LTS feature's bundled npm may be <12. Install exactly the version in
+  // package.json "packageManager" (single source of truth, shared with CI).
+  // Then install deps and Chromium + its OS libraries using the pinned @playwright/test (same as CI's --with-deps).
+  "postCreateCommand": "bash scripts/setup-npm.sh && npm ci && npx playwright install --with-deps chromium",
+
+  // Run as the image's default non-root user.
+  "remoteUser": "vscode",
+
+  // Intentionally minimal: no "mounts", no SSH agent / git-credential
+  // forwarding configured, and no VS Code extensions or extra features.
+  // Nothing here reaches into the host beyond the repo itself. Ask before
+  // adding any of those.
+
+  "customizations": {
+  "vscode": {
+    "settings": {
+      "git.terminalAuthentication": false,
+      "git.useIntegratedAskPass": false,
+      "github.gitAuthentication": false
+    }
+  }
+}
+}

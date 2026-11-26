@@ -1,0 +1,14 @@
+{
+  "name": "@spl-formatter/core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Pure-TypeScript SPL lexer, parser and formatter. Zero runtime dependencies, no DOM.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}

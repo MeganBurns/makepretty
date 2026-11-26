@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": [],
+    "emitDeclarationOnly": true,
+    "outDir": "../../.tsbuild/core-test",
+    "tsBuildInfoFile": "../../.tsbuild/core-test.tsbuildinfo"
+  },
+  "include": ["src/**/*.test.ts"],
+  "references": [{ "path": "." }]
+}

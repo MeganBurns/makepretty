@@ -1,0 +1,86 @@
+# PARKED — not active while in docs/later/. See docs/later/README.md for when to restore.
+# Weekly health check — full CI with heavy fuzzing, live-site smoke test, dependency audit.
+# Requires repo variable SITE_URL (Settings → Secrets and variables → Actions → Variables).
+# Actions pinned to SHAs on 2026-11-25. Dependabot doesn't scan docs/later/, so refresh with pinact when restoring.
+name: Scheduled
+
+on:
+  schedule:
+    - cron: '17 19 * * 0' # Mondays ~06:17 Sydney (AEDT)
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ci:
+    name: full CI (heavy fuzz)
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+    with:
+      fuzz-runs: 20000
+
+  live-smoke:
+    name: live smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install npm from packageManager
+        run: bash scripts/setup-npm.sh
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke test live site
+        env:
+          SMOKE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$SMOKE_URL" ]; then echo "::error::Repo variable SITE_URL is not set"; exit 1; fi
+          npm run test:smoke
+
+  audit:
+    name: npm audit (runtime deps)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install npm from packageManager
+        run: bash scripts/setup-npm.sh
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=moderate
+
+  report-failure:
+    name: report-failure
+    needs: [ci, live-smoke, audit]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Weekly health check failed" \
+            --body "Run: $RUN_URL"

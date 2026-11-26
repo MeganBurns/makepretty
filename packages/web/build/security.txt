@@ -1,0 +1,8 @@
+# Template for /.well-known/security.txt (RFC 9116). Lines starting with "#" are template notes and are dropped.
+# The build fills in %REPO_URL% from the root package.json "repository" field (build/security-txt.ts).
+# Renew Expires about yearly: tests/security-txt.test.mjs fails 60 days before it lapses.
+# TODO: add a Canonical line once the site URL is final.
+Contact: %REPO_URL%/security/advisories/new
+Expires: 2027-11-25T00:00:00Z
+Preferred-Languages: en
+Policy: %REPO_URL%/blob/main/SECURITY.md

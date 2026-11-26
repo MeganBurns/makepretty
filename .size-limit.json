@@ -1,0 +1,8 @@
+[
+  {
+    "name": "First-load JS (gzip, as served by GitHub Pages)",
+    "path": "packages/web/dist/assets/*.js",
+    "limit": "200 KB",
+    "gzip": true
+  }
+]

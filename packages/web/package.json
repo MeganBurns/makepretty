@@ -1,0 +1,16 @@
+{
+  "name": "@spl-formatter/web",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "The static GitHub Pages site.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/check-dist.ts",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@spl-formatter/core": "0.0.0"
+  }
+}
