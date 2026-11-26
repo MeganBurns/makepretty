@@ -18,8 +18,10 @@ import type { TokenType } from './lexer.js';
  * - `$...$` dashboard tokens are always one TOKEN_PLACEHOLDER, even when they immediately follow
  *   `earliest=`/`latest=` — that key/value pair does NOT fuse into TIME_MODIFIER. Fusion only happens
  *   when the value is a literal relative-time shape (e.g. `-7d@d`, `now`).
- * - Of the KEYWORD list in CLAUDE.md §5 (`by as over output outputnew …`), only `by` is asserted here;
- *   `where`/`from`/`datamodel` are treated as plain WORD for now — provisional, flagged for 1.2.
+ * - Of the KEYWORD list in CLAUDE.md §5 (`by as over output outputnew …`), `by`/`as`/`over` are
+ *   asserted here, case-insensitively (Splunk's "Understanding SPL syntax" docs: command keywords may
+ *   be any case — see docs/adr/0004-boolean-case.md). `output`/`outputnew`/`where`/`from`/`datamodel`
+ *   are treated as plain WORD for now — provisional, flagged for 1.2.
  * - Smart quotes, text-direction override characters, zero-width characters, NBSP and fullwidth
  *   look-alikes (CLAUDE.md §6 "Hidden-character tricks") are each scanned as their own single-character
  *   UNKNOWN token when they appear bare in the input, breaking whatever WORD run they'd otherwise merge
@@ -245,6 +247,36 @@ const trickyInputCases: Case[] = [
     ],
   },
   {
+    name: "command keywords are case-insensitive: 'As', 'BY' and 'OVER' are all KEYWORD",
+    input: 'stats sum(bytes) As total BY host | chart count OVER host',
+    expected: [
+      'WORD',
+      'WHITESPACE',
+      'WORD',
+      'LPAREN',
+      'WORD',
+      'RPAREN',
+      'WHITESPACE',
+      'KEYWORD',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'KEYWORD',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'PIPE',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'KEYWORD',
+      'WHITESPACE',
+      'WORD',
+    ],
+  },
+  {
     name: 'two levels of nested subsearch brackets pair correctly',
     input: 'index=a [search index=b [search index=c | fields id] | fields id]',
     expected: [
@@ -397,6 +429,12 @@ describe('lexer / tokenize', () => {
     const tokens = tokenize('search error and timeout');
     expect(tokens[4]?.value).toBe('and');
     expect(tokens[4]?.type).not.toBe('BOOLEAN');
+  });
+
+  it('a KEYWORD keeps its original casing in value, only its type is normalized', () => {
+    const tokens = tokenize('stats count As total');
+    expect(tokens[4]?.type).toBe('KEYWORD');
+    expect(tokens[4]?.value).toBe('As');
   });
 
   it("'earliest=$time.earliest$' does not fuse into TIME_MODIFIER", () => {

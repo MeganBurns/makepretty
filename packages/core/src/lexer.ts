@@ -71,6 +71,16 @@ function isPlaceholderContentChar(code: number): boolean {
   return isAsciiLetter(code) || isDigit(code) || code === UNDERSCORE || code === DOT;
 }
 
+// Command-syntax keywords (CLAUDE.md §5's KEYWORD list), as distinct from the case-sensitive
+// logical operators above. Per Splunk's "Understanding SPL syntax" docs, these may be written
+// in any case (see docs/adr/0004-boolean-case.md). `where`/`from`/`datamodel`/`output`/
+// `outputnew` are intentionally not included yet — still plain WORD, per lexer.test.ts.
+const COMMAND_KEYWORDS = new Set(['by', 'as', 'over']);
+
+function isCommandKeyword(value: string): boolean {
+  return COMMAND_KEYWORDS.has(value.toLowerCase());
+}
+
 /**
  * Scans a `$...$` dashboard token starting at `pos` (which points at the opening `$`).
  * Returns the index right after the closing `$`, or -1 if no valid placeholder is found
@@ -354,8 +364,11 @@ export function tokenize(input: string): Token[] {
       }
 
       if (value === 'AND' || value === 'OR' || value === 'NOT' || value === 'XOR') {
+        // Logical operators are case-sensitive: uppercase only (docs/adr/0004-boolean-case.md).
         push('BOOLEAN', start, wordEnd);
-      } else if (value === 'by') {
+      } else if (isCommandKeyword(value)) {
+        // Command keywords (as opposed to logical operators) may be any case
+        // (docs/adr/0004-boolean-case.md).
         push('KEYWORD', start, wordEnd);
       } else {
         push('WORD', start, wordEnd);
