@@ -14,6 +14,11 @@
     "composite": true,
     "declaration": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    // Lets lint/typecheck resolve @makepretty/core straight to its TypeScript source via the
+    // "source" export condition (packages/core/package.json), so neither needs packages/core/dist
+    // to exist first. Vite/Vitest never read this (customConditions is a tsc-only concept), so the
+    // actual bundled app and tests still resolve through "default" → dist, unaffected.
+    "customConditions": ["source"]
   }
 }
