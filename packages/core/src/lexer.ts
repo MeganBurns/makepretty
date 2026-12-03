@@ -73,13 +73,18 @@ function isPlaceholderContentChar(code: number): boolean {
 
 // Command-syntax keywords (CLAUDE.md §5's KEYWORD list), as distinct from the case-sensitive
 // logical operators above. Per Splunk's "Understanding SPL syntax" docs, these may be written
-// in any case (see docs/adr/0004-boolean-case.md). `where`/`from`/`datamodel`/`output`/
-// `outputnew` are intentionally not included yet — still plain WORD, per lexer.test.ts.
-const COMMAND_KEYWORDS = new Set(['by', 'as', 'over']);
+// in any case (see docs/adr/0004-boolean-case.md and docs/adr/0005-keywords.md). `from`/
+// `datamodel` are intentionally not included yet — still plain WORD, out of scope for now.
+const COMMAND_KEYWORDS = new Set(['by', 'as', 'over', 'where']);
 
 function isCommandKeyword(value: string): boolean {
   return COMMAND_KEYWORDS.has(value.toLowerCase());
 }
+
+// Unlike the keywords above, Splunk's `lookup` command requires OUTPUT/OUTPUTNEW to be written
+// in uppercase (docs/adr/0005-keywords.md) — matched by exact value, the same style as the
+// BOOLEAN set below, not case-insensitively like COMMAND_KEYWORDS.
+const UPPERCASE_ONLY_KEYWORDS = new Set(['OUTPUT', 'OUTPUTNEW']);
 
 /**
  * Scans a `$...$` dashboard token starting at `pos` (which points at the opening `$`).
@@ -366,9 +371,12 @@ export function tokenize(input: string): Token[] {
       if (value === 'AND' || value === 'OR' || value === 'NOT' || value === 'XOR') {
         // Logical operators are case-sensitive: uppercase only (docs/adr/0004-boolean-case.md).
         push('BOOLEAN', start, wordEnd);
+      } else if (UPPERCASE_ONLY_KEYWORDS.has(value)) {
+        // OUTPUT/OUTPUTNEW: uppercase-only KEYWORD (docs/adr/0005-keywords.md).
+        push('KEYWORD', start, wordEnd);
       } else if (isCommandKeyword(value)) {
         // Command keywords (as opposed to logical operators) may be any case
-        // (docs/adr/0004-boolean-case.md).
+        // (docs/adr/0004-boolean-case.md, docs/adr/0005-keywords.md).
         push('KEYWORD', start, wordEnd);
       } else {
         push('WORD', start, wordEnd);

@@ -3,3 +3,6 @@
  * formatted output for existing fixtures (CLAUDE.md §5 "Formatting style is versioned").
  */
 export const STYLE_VERSION = 1;
+
+export type { CommandCategory, SplCommand } from './commands.js';
+export { getCommand, isCommand, commandsByCategory, DICTIONARY_VERSION } from './commands.js';

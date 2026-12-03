@@ -13,7 +13,8 @@ export default defineConfig({
       // engine with no DOM, so v8 instrumentation has nothing else in the module graph to inflate
       // or deflate the numbers. Extend this (or add a second scoped block) once web has real source.
       include: ['packages/core/src/**/*.ts'],
-      exclude: ['packages/core/src/**/*.test.ts'],
+      // *.test.ts: not source under test. generated/: compiled data literal, not hand-written logic.
+      exclude: ['packages/core/src/**/*.test.ts', 'packages/core/src/generated/**'],
       thresholds: {
         lines: 95,
         branches: 90,

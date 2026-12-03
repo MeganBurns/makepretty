@@ -1,0 +1,423 @@
+# packages/core/data/commands.yaml
+#
+# The SPL command dictionary. Every description here is written in our own words — never copied or
+# closely paraphrased from Splunk's documentation, help text or searchbnf.conf (CLAUDE.md §3).
+#
+# Fields per command:
+#   name        lowercase, no spaces or punctuation
+#   category    generating | streaming | transforming | orchestrating | dataset
+#                 - generating: can start a pipeline; pulls results from somewhere other than a prior pipe
+#                 - streaming: processes each event independently, without needing other events in view
+#                 - transforming: combines or reshapes multiple events into a new, usually smaller result set
+#                 - orchestrating: combines or sequences more than one sub-pipeline or subsearch
+#                 - dataset: reads or writes a named external dataset (lookup table, data model, CSV, summary index)
+#   args        known argument keywords for this command (may be empty)
+#   deprecated  optional; omitted when false
+#   spl2        optional; omitted when false
+#   description one line, our own words, 1-120 characters
+#
+# To add or change a command: edit this file, then run `npm run verify` (it compiles and validates
+# this file as part of `npm run generate`). See CONTRIBUTING.md.
+
+dictionaryVersion: '2026-12'
+
+commands:
+  - name: search
+    category: generating
+    args: []
+    description: Filters raw events against search terms; usually the first command in a pipeline.
+
+  - name: where
+    category: streaming
+    args: []
+    description: Keeps only the events where a boolean expression evaluates to true.
+
+  - name: eval
+    category: streaming
+    args: []
+    description: Computes a new or replacement field from an expression.
+
+  - name: fields
+    category: streaming
+    args: []
+    description: Keeps or drops the named fields from every event.
+
+  - name: rename
+    category: streaming
+    args: [as]
+    description: Gives one or more fields a new name.
+
+  - name: table
+    category: streaming
+    args: []
+    description: Arranges the named fields into a plain result table, dropping everything else.
+
+  - name: sort
+    category: transforming
+    args: []
+    description: Orders results by one or more fields, ascending or descending.
+
+  - name: dedup
+    category: transforming
+    args: []
+    description: Keeps only the first result for each distinct combination of the named fields.
+
+  - name: head
+    category: streaming
+    args: []
+    description: Keeps only the first N results.
+
+  - name: tail
+    category: streaming
+    args: []
+    description: Keeps only the last N results.
+
+  - name: stats
+    category: transforming
+    args: [by]
+    description: Computes aggregate statistics such as counts, sums and averages, grouped by field.
+
+  - name: eventstats
+    category: transforming
+    args: [by]
+    description: Adds aggregate statistics as new fields without collapsing the individual events.
+
+  - name: streamstats
+    category: transforming
+    args: [by, window, current, global]
+    description: Computes a running aggregate over a window of nearby events.
+
+  - name: chart
+    category: transforming
+    args: [by, over]
+    description: Produces a data table shaped for a chart, split by one or two fields.
+
+  - name: timechart
+    category: transforming
+    args: [by]
+    description: Produces a time-bucketed table shaped for a time-series chart.
+
+  - name: top
+    category: transforming
+    args: [by]
+    description: Finds and counts the most frequent values of a field.
+
+  - name: rare
+    category: transforming
+    args: [by]
+    description: Finds and counts the least frequent values of a field.
+
+  - name: addtotals
+    category: transforming
+    args: []
+    description: Adds a row and a column of totals across the numeric fields.
+
+  - name: fieldsummary
+    category: transforming
+    args: []
+    description: Produces summary statistics, such as counts and distinct-value counts, for every field.
+
+  - name: transpose
+    category: transforming
+    args: []
+    description: Flips the rows and columns of a result table.
+
+  - name: untable
+    category: transforming
+    args: []
+    description: Turns a wide result table back into narrow rows; the opposite of xyseries.
+
+  - name: xyseries
+    category: transforming
+    args: []
+    description: Reshapes rows into a table keyed by one field, using another field value as the columns.
+
+  - name: bin
+    category: streaming
+    args: []
+    description: Rounds a numeric or time field into discrete ranges, often before a stats-style command.
+
+  - name: convert
+    category: streaming
+    args: []
+    description: Converts field values between types and units, such as text to number or epoch to duration.
+
+  - name: fillnull
+    category: streaming
+    args: []
+    description: Replaces missing field values with a fixed value.
+
+  - name: filldown
+    category: transforming
+    args: []
+    description: Fills an empty field value with the nearest non-empty value above it.
+
+  - name: fieldformat
+    category: streaming
+    args: []
+    description: Changes how a field is displayed without changing its underlying value.
+
+  - name: rex
+    category: streaming
+    args: []
+    description: Extracts or replaces a field value using a regular expression.
+
+  - name: regex
+    category: streaming
+    args: []
+    description: Keeps or drops events depending on whether a field matches a regular expression.
+
+  - name: erex
+    category: streaming
+    args: []
+    description: Builds a field-extraction regular expression from example values you supply.
+
+  - name: extract
+    category: streaming
+    args: []
+    description: Automatically extracts field and value pairs from unstructured event text.
+
+  - name: multikv
+    category: streaming
+    args: []
+    description: Extracts fields from tabular, multi-line text such as command output.
+
+  - name: spath
+    category: streaming
+    args: []
+    description: Extracts fields from structured JSON or XML data.
+
+  - name: xmlkv
+    category: streaming
+    args: []
+    description: Extracts field and value pairs from XML-like event text.
+
+  - name: strcat
+    category: streaming
+    args: []
+    description: Concatenates several fields and literal text into one new field.
+
+  - name: replace
+    category: streaming
+    args: []
+    description: Substitutes one literal field value for another, wherever it occurs.
+
+  - name: makemv
+    category: streaming
+    args: []
+    description: Splits a single-value field into a multivalue field on a delimiter.
+
+  - name: nomv
+    category: streaming
+    args: []
+    description: Flattens a multivalue field back into a single value.
+
+  - name: mvcombine
+    category: transforming
+    args: []
+    description: Merges events that differ only in one field into a single event with a multivalue field.
+
+  - name: mvexpand
+    category: streaming
+    args: []
+    description: Turns each value of a multivalue field into its own separate event.
+
+  - name: foreach
+    category: streaming
+    args: []
+    description: Repeats a small template of sub-commands once for every field name that matches a pattern.
+
+  - name: transaction
+    category: transforming
+    args: []
+    description: Groups related events into one transaction based on shared fields and time limits.
+
+  - name: cluster
+    category: transforming
+    args: []
+    description: Groups similar events together based on how alike their text is.
+
+  - name: anomalydetection
+    category: transforming
+    args: []
+    description: Flags events whose field values look statistically unusual within their category.
+
+  - name: outlier
+    category: streaming
+    args: []
+    description: Removes or marks numeric values that fall far outside the typical range.
+
+  - name: predict
+    category: transforming
+    args: []
+    description: Forecasts future values of a time-series field.
+
+  - name: trendline
+    category: transforming
+    args: []
+    description: Adds a smoothed moving-average field that tracks the recent trend.
+
+  - name: autoregress
+    category: transforming
+    args: []
+    description: Adds a field copied from a nearby earlier event, for comparing a value against its own recent past.
+
+  - name: delta
+    category: transforming
+    args: []
+    description: Adds a field with the difference between a value and the value in the previous event.
+
+  - name: iplocation
+    category: streaming
+    args: []
+    description: Adds geographic fields, such as country and city, looked up from an IP address.
+
+  - name: geostats
+    category: transforming
+    args: []
+    description: Computes aggregate statistics grouped by geographic location, for use on a map.
+
+  - name: append
+    category: orchestrating
+    args: []
+    description: Runs a second subsearch and adds its results after the current ones.
+
+  - name: appendcols
+    category: orchestrating
+    args: []
+    description: Runs a second subsearch and adds its fields as new columns, matched by row position.
+
+  - name: appendpipe
+    category: orchestrating
+    args: []
+    description: Runs an inline chain of commands against a copy of the current results and appends the output.
+
+  - name: join
+    category: orchestrating
+    args: [where]
+    description: Combines results with a subsearch, matching rows that share the same field values.
+
+  - name: union
+    category: orchestrating
+    args: []
+    description: Combines the results of several datasets or subsearches into one set.
+
+  - name: multisearch
+    category: orchestrating
+    args: []
+    description: Runs several search pipelines together and interleaves their results.
+
+  - name: set
+    category: orchestrating
+    args: []
+    description: 'Combines two subsearches with a set operation: union, intersection or difference.'
+
+  - name: map
+    category: orchestrating
+    args: []
+    description: Runs a search once for each result of an earlier search, substituting in its field values.
+
+  - name: format
+    category: orchestrating
+    args: []
+    description: Turns a result table back into a single boolean expression, for feeding into a subsearch.
+
+  - name: makeresults
+    category: generating
+    args: []
+    description: Creates a fixed number of empty starter events, useful for testing or seeding a pipeline.
+
+  - name: gentimes
+    category: generating
+    args: []
+    description: Generates one event per time range, for building time-bucketed reports.
+
+  - name: metadata
+    category: generating
+    args: []
+    description: Lists high-level information about the hosts, sources or sourcetypes that have been indexed.
+
+  - name: dbinspect
+    category: generating
+    args: []
+    description: Lists information about the internal storage buckets of an index.
+
+  - name: eventcount
+    category: generating
+    args: []
+    description: Reports how many events exist in one or more indexes.
+
+  - name: rest
+    category: generating
+    args: []
+    description: Runs a request against a Splunk REST endpoint and returns the response as results.
+
+  - name: typeahead
+    category: generating
+    args: []
+    description: Lists the autocomplete suggestions Splunk would offer for a partial search term.
+
+  - name: savedsearch
+    category: generating
+    args: []
+    description: Runs a saved search by name and returns its results.
+
+  - name: loadjob
+    category: generating
+    args: []
+    description: Loads the already-computed results of an earlier search job.
+
+  - name: tstats
+    category: generating
+    args: [by]
+    description: Computes statistics directly from indexed data model fields, without rerunning the full search.
+
+  - name: datamodel
+    category: dataset
+    args: []
+    description: Lists or reads from the definitions of a configured data model.
+
+  - name: pivot
+    category: dataset
+    args: []
+    description: Runs a pivot report defined against a data model, without writing raw SPL.
+
+  - name: lookup
+    category: dataset
+    args: [as, output, outputnew]
+    description: Adds fields from an external lookup table by matching on shared field values.
+
+  - name: inputlookup
+    category: dataset
+    args: []
+    description: Reads a lookup table directly as a set of results.
+
+  - name: outputlookup
+    category: dataset
+    args: []
+    description: Writes the current results out to a lookup table.
+
+  - name: inputcsv
+    category: dataset
+    args: []
+    description: Reads a previously saved CSV file of results directly as a set of results.
+
+  - name: outputcsv
+    category: dataset
+    args: []
+    description: Writes the current results out to a CSV file.
+
+  - name: collect
+    category: dataset
+    args: []
+    description: Writes the current results into a summary index for later reuse.
+
+  - name: sendemail
+    category: orchestrating
+    args: []
+    description: Emails the current results to one or more recipients.
+
+  - name: addinfo
+    category: streaming
+    args: []
+    description: Adds fields describing the overall search time range to every event.
