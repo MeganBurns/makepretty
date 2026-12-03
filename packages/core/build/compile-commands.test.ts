@@ -107,3 +107,28 @@ describe('renderGeneratedModule', () => {
     expect(source).toContain('"name": "stats"');
   });
 });
+
+describe('committed generated output', () => {
+  // packages/core/src/generated/commands-data.ts is committed to git (so it's present without a
+  // build step, e.g. for ESLint's type-aware linting). This test never writes to it — it only
+  // compares — so a forgotten `npm run generate` after editing commands.yaml is caught by plain
+  // `npm run test`, in CI, instead of silently shipping stale data.
+  it('matches a fresh compile of the real data/commands.yaml', () => {
+    const yamlText = readFileSync(new URL('../data/commands.yaml', import.meta.url), 'utf8');
+    const expected = renderGeneratedModule(compileDictionary(yamlText, schema));
+
+    let actual: string;
+    try {
+      actual = readFileSync(new URL('../src/generated/commands-data.ts', import.meta.url), 'utf8');
+    } catch {
+      throw new Error(
+        'packages/core/src/generated/commands-data.ts is missing. Run `npm run generate` and commit the result.',
+      );
+    }
+
+    expect(
+      actual,
+      'packages/core/src/generated/commands-data.ts is out of date with data/commands.yaml. Run `npm run generate`, review the diff, and commit the result.',
+    ).toBe(expected);
+  });
+});
