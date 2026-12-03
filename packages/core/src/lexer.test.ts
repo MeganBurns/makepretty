@@ -18,10 +18,12 @@ import type { TokenType } from './lexer.js';
  * - `$...$` dashboard tokens are always one TOKEN_PLACEHOLDER, even when they immediately follow
  *   `earliest=`/`latest=` — that key/value pair does NOT fuse into TIME_MODIFIER. Fusion only happens
  *   when the value is a literal relative-time shape (e.g. `-7d@d`, `now`).
- * - Of the KEYWORD list in CLAUDE.md §5 (`by as over output outputnew …`), `by`/`as`/`over` are
- *   asserted here, case-insensitively (Splunk's "Understanding SPL syntax" docs: command keywords may
- *   be any case — see docs/adr/0004-boolean-case.md). `output`/`outputnew`/`where`/`from`/`datamodel`
- *   are treated as plain WORD for now — provisional, flagged for 1.2.
+ * - Of the KEYWORD list in CLAUDE.md §5 (`by as over output outputnew …`), `by`/`as`/`over`/`where`
+ *   are asserted here, case-insensitively (Splunk's "Understanding SPL syntax" docs: command keywords
+ *   may be any case — see docs/adr/0004-boolean-case.md). `OUTPUT`/`OUTPUTNEW` are a separate,
+ *   case-sensitive KEYWORD match: uppercase only, per Splunk's `lookup` command reference (see
+ *   docs/adr/0005-keywords.md) — lowercase `output`/`outputnew` stay plain WORD. `from`/`datamodel`
+ *   are still plain WORD — out of scope for now.
  * - Smart quotes, text-direction override characters, zero-width characters, NBSP and fullwidth
  *   look-alikes (CLAUDE.md §6 "Hidden-character tricks") are each scanned as their own single-character
  *   UNKNOWN token when they appear bare in the input, breaking whatever WORD run they'd otherwise merge
@@ -216,7 +218,7 @@ const trickyInputCases: Case[] = [
     expected: ['WORD', 'WHITESPACE', 'WORD', 'WHITESPACE', 'WORD', 'WHITESPACE', 'WORD'],
   },
   {
-    name: "'by' is KEYWORD; 'where'/'from'/'datamodel' are WORD for now; dot splits Web.status/Web.src",
+    name: "'by' and 'where' are KEYWORD; 'from'/'datamodel' are WORD for now; dot splits Web.status/Web.src",
     input: '| tstats count from datamodel=Web where Web.status=500 by Web.src',
     expected: [
       'PIPE',
@@ -231,7 +233,7 @@ const trickyInputCases: Case[] = [
       'OPERATOR',
       'WORD',
       'WHITESPACE',
-      'WORD',
+      'KEYWORD',
       'WHITESPACE',
       'WORD',
       'OPERATOR',
@@ -245,6 +247,42 @@ const trickyInputCases: Case[] = [
       'OPERATOR',
       'WORD',
     ],
+  },
+  {
+    name: 'OUTPUT/OUTPUTNEW are KEYWORD only when uppercase; lowercase stays WORD',
+    input: 'lookup mylookup id OUTPUT name AS username | lookup other id outputnew city',
+    expected: [
+      'WORD',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'KEYWORD',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'KEYWORD',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'PIPE',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'WORD',
+      'WHITESPACE',
+      'WORD',
+    ],
+  },
+  {
+    name: "lowercase 'output' used as an ordinary field name is WORD, not KEYWORD",
+    input: 'eval output=1',
+    expected: ['WORD', 'WHITESPACE', 'WORD', 'OPERATOR', 'NUMBER'],
   },
   {
     name: "command keywords are case-insensitive: 'As', 'BY' and 'OVER' are all KEYWORD",

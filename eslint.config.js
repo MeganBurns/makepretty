@@ -12,6 +12,8 @@ export default tseslint.config(
       '.tsbuild/**',
       '**/node_modules/**',
       'docs/later/**',
+      // Compiled from packages/core/data/commands.yaml by `npm run generate` — never hand-edited.
+      'packages/core/src/generated/**',
     ],
   },
   js.configs.recommended,

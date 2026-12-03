@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Build tooling for core: compiles data/commands.yaml at build time. Runs in Node directly
+    // (`node packages/core/build/compile-commands.ts`), never shipped to the browser.
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "emitDeclarationOnly": true,
+    "outDir": "../../.tsbuild/core-build",
+    "tsBuildInfoFile": "../../.tsbuild/core-build.tsbuildinfo"
+  },
+  "include": ["build"]
+}

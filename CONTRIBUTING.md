@@ -21,9 +21,15 @@ every new package is supply-chain risk, and new runtime dependencies need an ADR
 
 ## Add a command to the dictionary
 
-Edit `packages/core/data/commands.yaml` (arrives in Phase 4). No code changes needed. Fields:
-`name`, `category` (generating | streaming | transforming | orchestrating | dataset), `args[]`, optional `deprecated` and `spl2`,
-and a one-line `description` **in your own words**.
+Edit `packages/core/data/commands.yaml`. No code changes needed. Fields:
+`name` (lowercase), `category` (generating | streaming | transforming | orchestrating | dataset), `args[]`, optional `deprecated` and `spl2`,
+and a one-line `description` **in your own words**, 1-120 characters.
+
+Then run `npm run verify` (or just `npm run generate`), which validates the YAML against
+`packages/core/data/commands.schema.json` and compiles it. It fails with a clear message if: the YAML
+doesn't parse, it doesn't match the schema, a name is duplicated or not lowercase, a category isn't one
+of the five above, or a description is empty or over 120 characters. The compiled output
+(`packages/core/src/generated/`) is generated, not committed.
 
 ## What we can't accept
 
