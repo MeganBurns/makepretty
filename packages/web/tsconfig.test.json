@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Tests may read files from disk (e.g. themeContrast.test.ts reads styles.css), unlike shipped
+    // browser code: Node types here, not the DOM-free restriction core's tests have (CLAUDE.md §4
+    // is about core staying portable; web is the browser app and never ships these test files).
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "emitDeclarationOnly": true,
+    "outDir": "../../.tsbuild/web-test",
+    "tsBuildInfoFile": "../../.tsbuild/web-test.tsbuildinfo"
+  },
+  "include": ["src/**/*.test.ts"],
+  "references": [{ "path": "." }, { "path": "../core" }]
+}

@@ -1,4 +1,5 @@
 /* Static shell styles. Fixed toolbar and editor dimensions so nothing moves when the editor mounts (CLS ≈ 0). */
+/* THEME: light */
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
@@ -11,8 +12,34 @@
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --toolbar-height: 3rem;
   --editor-height: clamp(16rem, 60vh, 40rem);
+
+  /* SPL token colours. Every one of these is checked for WCAG AA (4.5:1) contrast against
+     --bg by packages/web/src/editor/themeContrast.test.ts, per theme. */
+  --tok-command-generating: #0a7227;
+  --tok-command-streaming: #0b5cad;
+  --tok-command-transforming: #7a3b9e;
+  --tok-command-orchestrating: #0e7490;
+  --tok-command-dataset: #8a4b08;
+  --tok-command-unknown: #1d1d1f;
+  --tok-string: #8a4b08;
+  --tok-field: #a3195b;
+  --tok-macro: #a3267a;
+  --tok-comment: #5a6168;
+  --tok-placeholder: #0b6e62;
+  --tok-time: #4338ca;
+  --tok-operator: #44494f;
+  --tok-boolean: #b3261e;
+  --tok-keyword: #1d4ed8;
+  --tok-number: #0a6e4e;
+  --tok-word: #1d1d1f;
+  --tok-unknown: #555b63;
+  --tok-pipe: #0b5cad;
+  --tok-punct: #555b63;
+  --hidden-char-bg: rgba(217, 119, 6, 0.25);
+  --hidden-char-border: #b45309;
 }
 
+/* THEME: dark */
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #141519;
@@ -21,7 +48,91 @@
     --border: #3a3f48;
     --surface: #1d1f24;
     --accent: #7fb6f0;
+
+    --tok-command-generating: #5fd37a;
+    --tok-command-streaming: #7fb6f0;
+    --tok-command-transforming: #d9a3f5;
+    --tok-command-orchestrating: #5fd6e8;
+    --tok-command-dataset: #f0b259;
+    --tok-command-unknown: #e6e8eb;
+    --tok-string: #f0b259;
+    --tok-field: #f58ac0;
+    --tok-macro: #f08acb;
+    --tok-comment: #a3aab4;
+    --tok-placeholder: #5fe0cc;
+    --tok-time: #b3b3fa;
+    --tok-operator: #c3c9d1;
+    --tok-boolean: #ff9d94;
+    --tok-keyword: #9fc1fb;
+    --tok-number: #6fe0b0;
+    --tok-word: #e6e8eb;
+    --tok-unknown: #a3aab4;
+    --tok-pipe: #7fb6f0;
+    --tok-punct: #a3aab4;
+    --hidden-char-bg: rgba(240, 178, 89, 0.25);
+    --hidden-char-border: #f0b259;
   }
+}
+
+/* THEME: high-contrast */
+@media (prefers-contrast: more) {
+  :root {
+    --bg: #000000;
+    --fg: #ffffff;
+    --muted: #cccccc;
+    --border: #ffffff;
+    --surface: #000000;
+    --accent: #66c7ff;
+
+    --tok-command-generating: #00ff66;
+    --tok-command-streaming: #66c7ff;
+    --tok-command-transforming: #ff8cff;
+    --tok-command-orchestrating: #5ff0ff;
+    --tok-command-dataset: #ffcc33;
+    --tok-command-unknown: #ffffff;
+    --tok-string: #ffcc33;
+    --tok-field: #ff6fc8;
+    --tok-macro: #ff8cff;
+    --tok-comment: #cccccc;
+    --tok-placeholder: #33ffe0;
+    --tok-time: #9999ff;
+    --tok-operator: #e6e6e6;
+    --tok-boolean: #ff6666;
+    --tok-keyword: #66c7ff;
+    --tok-number: #33ffb0;
+    --tok-word: #ffffff;
+    --tok-unknown: #cccccc;
+    --tok-pipe: #66c7ff;
+    --tok-punct: #cccccc;
+    --hidden-char-bg: rgba(255, 204, 51, 0.35);
+    --hidden-char-border: #ffcc33;
+  }
+}
+
+/* THEME: colourblind
+   Manual override only — no settings UI yet to set data-theme (step 3). Avoids relying on
+   red/green hue distinctions: blue, vermillion, brown, teal. */
+[data-theme='colourblind'] {
+  --tok-command-generating: #005ab5;
+  --tok-command-streaming: #dc3220;
+  --tok-command-transforming: #994f00;
+  --tok-command-orchestrating: #0b7a70;
+  --tok-command-dataset: #7a5600;
+  --tok-command-unknown: #1d1d1f;
+  --tok-string: #994f00;
+  --tok-field: #dc3220;
+  --tok-macro: #994f00;
+  --tok-comment: #5a6168;
+  --tok-placeholder: #0b7a70;
+  --tok-time: #005ab5;
+  --tok-operator: #44494f;
+  --tok-boolean: #dc3220;
+  --tok-keyword: #005ab5;
+  --tok-number: #0b7a70;
+  --tok-word: #1d1d1f;
+  --tok-unknown: #555b63;
+  --tok-pipe: #005ab5;
+  --tok-punct: #555b63;
 }
 
 *,
@@ -104,6 +215,136 @@ main {
   background: var(--surface);
   font-family: var(--font-mono);
   font-size: 0.875rem;
+}
+
+/* CM6 mounts its own .cm-editor as a child of .editor-box; the box itself never resizes
+   (CLS stays ≈0 — see e2e/functional/highlighting.spec.ts's bounding-box check). */
+.editor-box .cm-editor {
+  height: 100%;
+  background: transparent;
+  outline: none;
+}
+
+.editor-box .cm-editor.cm-focused {
+  outline: 3px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.editor-box .cm-scroller {
+  font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-box .cm-cursor {
+    animation: none;
+  }
+}
+
+/* Visually hidden but still reachable by assistive tech (CLAUDE.md §10 a11y). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* Token highlighting (packages/web/src/editor/highlight.ts). Colour is never the only signal for
+   anything actionable: deprecated commands and hidden characters both get a non-colour marker too. */
+.cm-tok-command-generating {
+  color: var(--tok-command-generating);
+  font-weight: 600;
+}
+.cm-tok-command-streaming {
+  color: var(--tok-command-streaming);
+  font-weight: 600;
+}
+.cm-tok-command-transforming {
+  color: var(--tok-command-transforming);
+  font-weight: 600;
+}
+.cm-tok-command-orchestrating {
+  color: var(--tok-command-orchestrating);
+  font-weight: 600;
+}
+.cm-tok-command-dataset {
+  color: var(--tok-command-dataset);
+  font-weight: 600;
+}
+.cm-tok-command-unknown {
+  color: var(--tok-word);
+  font-weight: 600;
+}
+.cm-tok-command-deprecated {
+  text-decoration: underline wavy var(--tok-boolean);
+  text-decoration-skip-ink: none;
+}
+.cm-tok-pipe {
+  color: var(--tok-pipe);
+  font-weight: 600;
+}
+.cm-tok-punct {
+  color: var(--tok-punct);
+}
+.cm-tok-string {
+  color: var(--tok-string);
+}
+.cm-tok-field {
+  color: var(--tok-field);
+}
+.cm-tok-macro {
+  color: var(--tok-macro);
+}
+.cm-tok-comment {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+.cm-tok-placeholder {
+  color: var(--tok-placeholder);
+  font-weight: 600;
+}
+.cm-tok-time {
+  color: var(--tok-time);
+}
+.cm-tok-operator {
+  color: var(--tok-operator);
+}
+.cm-tok-boolean {
+  color: var(--tok-boolean);
+  font-weight: 600;
+}
+.cm-tok-keyword {
+  color: var(--tok-keyword);
+}
+.cm-tok-number {
+  color: var(--tok-number);
+}
+.cm-tok-word {
+  color: var(--tok-word);
+}
+.cm-tok-unknown {
+  color: var(--tok-unknown);
+  text-decoration: underline dotted;
+}
+
+/* Hidden/look-alike characters (CLAUDE.md §6): always flagged, text is never changed. */
+.cm-hidden-char {
+  background: var(--hidden-char-bg);
+  border-bottom: 2px solid var(--hidden-char-border);
+  border-radius: 2px;
+}
+
+.cm-hidden-char-tooltip {
+  max-width: 20rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: var(--surface);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
 }
 
 footer {

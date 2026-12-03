@@ -5,8 +5,35 @@ No GPL code.
 
 ## Runtime dependencies (shipped in the site)
 
-None yet. CodeMirror 6 (`@codemirror/*`, MIT) and `lz-string` (MIT) will be listed here, with their copyright
-notices, when they are added.
+CodeMirror 6 and its dependencies (all MIT, all by Marijn Haverbeke and others):
+
+- `@codemirror/state` 6.7.6
+- `@codemirror/view` 6.44.1
+- `@codemirror/commands` 6.11.2
+- `@codemirror/language` 6.13.1 (transitive, via `@codemirror/commands`)
+- `@codemirror/streamparser` 6.0.0 (transitive, via `@codemirror/language`)
+- `@lezer/common` 1.5.7 (transitive)
+- `@lezer/highlight` 1.2.5 (transitive)
+- `@lezer/lr` 1.4.13 (transitive)
+- `style-mod` 4.1.5 (transitive)
+- `w3c-keyname` 2.2.8 (transitive)
+- `crelt` 1.0.7 (transitive)
+- `@marijn/find-cluster-break` 1.0.4 (transitive)
+
+> MIT License. Copyright (C) 2016–2024 by Marijn Haverbeke `<marijn@haverbeke.berlin>` and others.
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+> and associated documentation files (the "Software"), to deal in the Software without
+> restriction, including without limitation the rights to use, copy, modify, merge, publish,
+> distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+> Software is furnished to do so, subject to the following conditions: the above copyright notice
+> and this permission notice shall be included in all copies or substantial portions of the
+> Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+> INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE
+> AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+> DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+`lz-string` (MIT) will be listed here when the share-link feature adds it (CLAUDE.md §9).
 
 ## Copied or adapted code
 

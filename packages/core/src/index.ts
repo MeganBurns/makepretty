@@ -6,3 +6,9 @@ export const STYLE_VERSION = 1;
 
 export type { CommandCategory, SplCommand } from './commands.js';
 export { getCommand, isCommand, commandsByCategory, DICTIONARY_VERSION } from './commands.js';
+
+export type { Token, TokenType } from './lexer.js';
+export { tokenize } from './lexer.js';
+
+export type { HiddenCharMatch } from './hidden-chars.js';
+export { findHiddenChars } from './hidden-chars.js';

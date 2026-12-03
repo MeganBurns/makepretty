@@ -7,5 +7,6 @@
     "outDir": "../../.tsbuild/web",
     "tsBuildInfoFile": "../../.tsbuild/web.tsbuildinfo"
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
 }
