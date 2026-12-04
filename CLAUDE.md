@@ -59,7 +59,8 @@ that adds, moves or removes a path.
 │  │  ├─ src/hidden-chars.ts      # Trojan Source / look-alike character scan
 │  │  ├─ src/commands.ts          # command-dictionary lookups over the generated data
 │  │  ├─ src/generated/           # commands-data.ts, compiled by `npm run generate` (committed, never hand-edited)
-│  │  ├─ src/parser.ts            # tokens → Pipeline tree. Error-tolerant. (planned, Phase 2)
+│  │  ├─ src/parser.ts            # tokens → Pipeline tree. Error-tolerant, lossless, iterative (ADR 0008)
+│  │  ├─ src/test-support/        # test-only shared code (tricky-input corpus, perf harness); imported only by *.test.ts (lint-enforced); not built, not in coverage
 │  │  ├─ src/printer.ts           # tree + options → formatted text (planned, Phase 2)
 │  │  ├─ src/verify.ts            # token-equivalence safety check (planned, Phase 2)
 │  │  ├─ src/contexts/            # unwrap/wrap: plain, conf, xml, json, yaml (planned, Phase 5)
@@ -127,9 +128,10 @@ SPL details that must be handled:
 ### Parser
 ```
 Pipeline = Command[]
-Command  = { name, isFirst, args: Node[] }
-Node     = Token | Subsearch(Pipeline) | FuncCall(name, args: Node[][])
+Command  = { name, isFirst, args: Node[] }      (+ leading/pipe/beforeName/nameToken trivia slots, for losslessness)
+Node     = Token | Subsearch(Pipeline) | FuncCall(name, args: Node[][]) | Group(children: Node[])
 ```
+Lossless: flattening the tree reproduces the token list exactly. Tree details and trade-offs: `docs/adr/0008-parser-tree.md`.
 Error-tolerant: unknown commands pass through unchanged; unbalanced brackets produce a diagnostic, not a crash.
 **Nesting depth limit 50**: implement iteratively, or check depth explicitly (no unbounded recursion).
 
@@ -352,8 +354,8 @@ Every script in the root `package.json`, in its order. *Placeholder* = runs `scr
 | `lint:lockfile` | `lockfile-lint` on `package-lock.json`: npm registry hosts only, HTTPS, integrity hashes, valid package names (§6a) |
 | `generate` | Validates `packages/core/data/commands.yaml` against `commands.schema.json` and compiles it to `packages/core/src/generated/commands-data.ts`. Run by hand after editing the YAML; `test` fails if the committed output is stale |
 | `typecheck` | `tsc -b` across workspaces |
-| `test` | Vitest with v8 coverage of core (thresholds in `vitest.config.ts`): unit, build-plugin and repo-level tests, random-input tests with `FUZZ_RUNS` (default 100 locally, 1000 in CI). Excludes `lexer.perf.test.ts`. Expected-output fixture tests arrive with the parser/printer (Phase 2) |
-| `test:perf` | Vitest on `packages/core/src/lexer.perf.test.ts` alone (lexer linear-time check), outside coverage instrumentation |
+| `test` | Vitest with v8 coverage of core (thresholds in `vitest.config.ts`): unit, build-plugin and repo-level tests, random-input tests with `FUZZ_RUNS` (default 100 locally, 1000 in CI). Excludes `*.perf.test.ts`. Expected-output fixture tests arrive with the parser/printer (Phase 2) |
+| `test:perf` | Vitest on `packages/core/src/lexer.perf.test.ts` and `parser.perf.test.ts` (linear-time checks), outside coverage instrumentation |
 | `build` | `tsc -b`, then `vite build` of web + `packages/web/scripts/check-dist.ts` → `packages/web/dist` (respects `BASE_PATH`, injects the security policy) |
 | `ci:check` | `test` → `build` → `size`. Shared by ci.yml's `check` job and deploy.yml's `build` job so they can't drift |
 | `build:offline` | *Placeholder until Phase 4* (see §8). Will be the single-file build → `packages/web/dist-offline/makepretty.html` |

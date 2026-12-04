@@ -1,12 +1,19 @@
-// Proves the CLAUDE.md §4 Node-builtin import ban (packages/core/src, outside *.test.ts) actually
-// fires, and that its *.test.ts exception actually works, so a config change can't silently break
-// either half. See eslint.config.js and eslint.core-bans.js.
+// Proves the CLAUDE.md §4 core import bans actually fire, and that their exceptions actually work, so
+// a config change can't silently break either half:
+// - Node built-ins: banned in shipped core source; allowed in *.test.ts and src/test-support/.
+// - src/test-support/: test-only, so shipped core source may never import it; *.test.ts and
+//   test-support itself may.
+// The file scope comes from the same exports eslint.config.js uses, so this test can't drift from it.
 import { ESLint } from 'eslint';
+import tseslint from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
 import { banRules } from '../eslint.bans.js';
 import {
   coreSrcDynamicImportBan,
   coreSrcImportOptions,
+  coreSrcNonTestFiles,
+  coreSrcNonTestIgnores,
+  coreSrcTestSupportDynamicImportBan,
   webImportOptions,
 } from '../eslint.core-bans.js';
 
@@ -15,21 +22,24 @@ const eslint = new ESLint({
   overrideConfig: [
     {
       files: ['**/*.ts'],
-      languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+      // Same parser as eslint.config.js, so TypeScript-only syntax (e.g. `import type`) is linted,
+      // not reported as a parse error. No type information: these rules don't need it.
+      languageOptions: { parser: tseslint.parser, ecmaVersion: 'latest', sourceType: 'module' },
     },
     {
       files: ['packages/core/**'],
       rules: { 'no-restricted-imports': ['error', webImportOptions] },
     },
     {
-      files: ['packages/core/src/**/*.ts'],
-      ignores: ['packages/core/src/**/*.test.ts'],
+      files: coreSrcNonTestFiles,
+      ignores: coreSrcNonTestIgnores,
       rules: {
         'no-restricted-imports': ['error', coreSrcImportOptions],
         'no-restricted-syntax': [
           'error',
           ...banRules['no-restricted-syntax'].slice(1),
           coreSrcDynamicImportBan,
+          coreSrcTestSupportDynamicImportBan,
         ],
       },
     },
@@ -38,7 +48,9 @@ const eslint = new ESLint({
 
 async function errorRules(code, filePath) {
   const [result] = await eslint.lintText(code, { filePath });
-  return result.messages.filter((m) => m.severity === 2).map((m) => m.ruleId);
+  return result.messages
+    .filter((m) => m.severity === 2)
+    .map((m) => m.ruleId ?? `parse error: ${m.message}`);
 }
 
 describe('core Node-builtin import ban (CLAUDE.md §4)', () => {
@@ -130,5 +142,114 @@ describe('core Node-builtin import ban (CLAUDE.md §4)', () => {
     expect(
       await errorRules("const f = new Function('return 1');", 'packages/core/src/lexer.ts'),
     ).toContain('no-restricted-syntax');
+  });
+});
+
+describe('core test-support import ban (CLAUDE.md §4, docs/adr/0008-parser-tree.md)', () => {
+  const shipped = 'packages/core/src/parser.ts';
+  const testFile = 'packages/core/src/parser.test.ts';
+  const supportFile = 'packages/core/src/test-support/perf.ts';
+
+  describe('(1) a non-test core file importing test-support is flagged', () => {
+    const cases = [
+      ['a named import', "import { medianMs } from './test-support/perf.js';", shipped],
+      [
+        'a parent-relative import from a subfolder',
+        "import { extraCases } from '../test-support/tricky-inputs.js';",
+        'packages/core/src/sub/x.ts',
+      ],
+      [
+        'a re-export',
+        "export { trickyInputCases } from './test-support/tricky-inputs.js';",
+        shipped,
+      ],
+      [
+        'a type-only import',
+        "import type { Case } from './test-support/tricky-inputs.js';",
+        shipped,
+      ],
+      ['the bare folder', "import * as support from './test-support';", shipped],
+    ];
+    for (const [name, code, file] of cases) {
+      it(`rejects ${name}`, async () => {
+        expect(await errorRules(code, file)).toContain('no-restricted-imports');
+      });
+    }
+
+    it('rejects a dynamic import()', async () => {
+      expect(
+        await errorRules(
+          "export async function f() { return import('./test-support/perf.js'); }",
+          shipped,
+        ),
+      ).toContain('no-restricted-syntax');
+    });
+  });
+
+  describe('(2) a non-test core file importing node:* is still flagged', () => {
+    it('rejects the exact Node import test-support is exempted for', async () => {
+      expect(await errorRules("import { performance } from 'node:perf_hooks';", shipped)).toContain(
+        'no-restricted-imports',
+      );
+    });
+
+    it('rejects the same as a dynamic import()', async () => {
+      expect(
+        await errorRules(
+          "export async function f() { return import('node:perf_hooks'); }",
+          shipped,
+        ),
+      ).toContain('no-restricted-syntax');
+    });
+  });
+
+  describe('(3) *.test.ts and test-support files are allowed', () => {
+    it('allows a *.test.ts file to import test-support', async () => {
+      expect(
+        await errorRules("import { medianMs } from './test-support/perf.js';", testFile),
+      ).toEqual([]);
+    });
+
+    it('allows a *.test.ts file to import test-support dynamically', async () => {
+      expect(
+        await errorRules(
+          "export async function f() { return import('./test-support/perf.js'); }",
+          testFile,
+        ),
+      ).toEqual([]);
+    });
+
+    it('allows a test-support file to import Node built-ins and core source', async () => {
+      expect(
+        await errorRules(
+          "import { performance } from 'node:perf_hooks';\nimport { tokenize } from '../lexer.js';",
+          supportFile,
+        ),
+      ).toEqual([]);
+    });
+
+    it('allows test-support files to import each other', async () => {
+      expect(
+        await errorRules("import { extraCases } from './tricky-inputs.js';", supportFile),
+      ).toEqual([]);
+    });
+  });
+
+  describe('match boundaries', () => {
+    it('allows a lookalike name in non-test core (exact folder name only)', async () => {
+      expect(await errorRules("import { x } from './test-support-utils.js';", shipped)).toEqual([]);
+      expect(
+        await errorRules(
+          "export async function f() { return import('./test-supportive.js'); }",
+          shipped,
+        ),
+      ).toEqual([]);
+    });
+
+    it('still rejects a web import in a test-support file', async () => {
+      expect(await errorRules("import { mount } from '@makepretty/web';", supportFile)).toContain(
+        'no-restricted-imports',
+      );
+    });
   });
 });

@@ -25,7 +25,12 @@ export default defineConfig({
       // or deflate the numbers. Extend this (or add a second scoped block) once web has real source.
       include: ['packages/core/src/**/*.ts'],
       // *.test.ts: not source under test. generated/: compiled data literal, not hand-written logic.
-      exclude: ['packages/core/src/**/*.test.ts', 'packages/core/src/generated/**'],
+      // test-support/: shared test-only corpus and perf harness, never shipped.
+      exclude: [
+        'packages/core/src/**/*.test.ts',
+        'packages/core/src/generated/**',
+        'packages/core/src/test-support/**',
+      ],
       // Ratcheted to 1-2 points BELOW achieved coverage (measured 2026-12-04: 100% statements,
       // lines and functions; 97.52-98.01% branches — fast-check's random inputs reach one lexer
       // branch on some runs only), so a trivial refactor doesn't fail CI but a real

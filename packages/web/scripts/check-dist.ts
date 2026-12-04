@@ -1,6 +1,11 @@
 // Post-build check of packages/web/dist (CLAUDE.md §6): every HTML file carries the exact security
 // policy and referrer <meta> tags, has no inline scripts or event-handler attributes, and only
 // references assets under the configured base path; and security.txt was generated from package.json.
+// Also checks that core's compiled output (packages/core/dist, built by the root `tsc -b` just before
+// this runs) contains nothing from the test-only packages/core/src/test-support/ folder. That covers
+// the web bundle too: the app imports `@makepretty/core`, which resolves to packages/core/dist (only
+// vite.config.ts itself reads core's source, for STYLE_VERSION). ESLint separately bans any shipped
+// core file from importing test-support (eslint.core-bans.js, docs/adr/0008-parser-tree.md).
 // Run by `npm run build`; exits 1 on any failure.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -62,6 +67,16 @@ const securityTxtFile = join(dist, SECURITY_TXT_PATH);
 if (!existsSync(securityTxtFile)) problems.push(`${SECURITY_TXT_PATH} missing`);
 else if (readFileSync(securityTxtFile, 'utf8') !== securityTxtContent())
   problems.push(`${SECURITY_TXT_PATH} does not match the template + package.json "repository"`);
+
+// core's tsc output must never contain test-only code (packages/core/tsconfig.json excludes it).
+const coreDist = fileURLToPath(new URL('../../core/dist', import.meta.url));
+if (!existsSync(coreDist))
+  problems.push('packages/core/dist missing (root build runs tsc -b first)');
+else
+  for (const f of readdirSync(coreDist, { recursive: true, encoding: 'utf8' }))
+    if (f.includes('test-support'))
+      problems.push(`packages/core/dist/${f}: test-only code in build`);
+
 if (problems.length > 0) {
   console.error(`check-dist: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`);
   process.exit(1);
