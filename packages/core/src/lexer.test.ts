@@ -605,8 +605,8 @@ describe('lexer / tokenize', () => {
       expect(tokens.every((t) => t.type === 'LBRACKET')).toBe(true);
       expect(elapsed).toBeLessThan(1000);
     });
-    // The "lexes 1 MB in under Nms" perf test lives in lexer.perf.test.ts, run only by
-    // `npm run test:perf` (no coverage) — see that file for why.
+    // The 1 MB perf tests (absolute guard + 2 MB/1 MB scaling ratio) live in lexer.perf.test.ts,
+    // run only by `npm run test:perf` (no coverage) — see that file for why.
   });
 
   describe('property-based invariants (fast-check, FUZZ_RUNS=' + runs + ')', () => {
