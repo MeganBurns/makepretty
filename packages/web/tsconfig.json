@@ -7,5 +7,11 @@
     "outDir": "../../.tsbuild/web",
     "tsBuildInfoFile": "../../.tsbuild/web.tsbuildinfo"
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"],
+  // @makepretty/core now resolves to its .ts source for lint/typecheck (customConditions in
+  // tsconfig.base.json): a composite project reference is required to cross into another
+  // project's source files this way (resolving to an already-built .d.ts, the previous behavior,
+  // did not need one).
+  "references": [{ "path": "../core" }]
 }
