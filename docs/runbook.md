@@ -31,6 +31,16 @@ Use this when a broken service worker keeps serving a bad version even after a f
 2. Deploy as usual and wait for browsers to fetch the new worker (on their next visit; Pages caches for up to 10 minutes).
 3. Once the fix is confirmed, restore the normal service worker in a follow-up deploy.
 
+## Bumping Playwright
+
+CI runs Playwright in `mcr.microsoft.com/playwright:v<version>-noble@sha256:<digest>` (ADR 0009). Dependabot
+opens `@playwright/test` bumps as their own PR, and `tests/playwright-image.test.mjs` fails until the image matches. In that PR:
+
+1. Get the new image's index digest:
+   `curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' https://mcr.microsoft.com/v2/playwright/manifests/v<version>-noble | grep -i docker-content-digest`
+2. Replace every `mcr.microsoft.com/playwright:` reference in `.github/workflows/ci.yml` and `deploy.yml` with the new tag and digest.
+3. `npm test` passes, then push to the Dependabot branch.
+
 ## Compromised dependency
 
 Use this when a package we depend on (directly or transitively, runtime or dev) is reported malicious or hijacked,
