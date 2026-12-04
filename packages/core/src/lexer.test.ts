@@ -486,6 +486,16 @@ describe('lexer / tokenize', () => {
     expect(tokens).toEqual([{ type: 'QUOTED_FIELD', value: "'field name'", start: 0, end: 12 }]);
   });
 
+  it('a trailing lone backslash at end of input does not throw or overrun', () => {
+    const input = 'search "unterminated\\';
+    expect(() => tokenize(input)).not.toThrow();
+    expect(tokenize(input)).toEqual([
+      { type: 'WORD', value: 'search', start: 0, end: 6 },
+      { type: 'WHITESPACE', value: ' ', start: 6, end: 7 },
+      { type: 'STRING', value: '"unterminated\\', start: 7, end: input.length },
+    ]);
+  });
+
   it('an escaped quote inside a QUOTED_FIELD does not terminate it', () => {
     const input = "'a\\'b'";
     expect(tokenize(input)).toEqual([
@@ -514,6 +524,21 @@ describe('lexer / tokenize', () => {
     const input = '```just a comment```';
     expect(tokenize(input)).toEqual([
       { type: 'COMMENT', value: input, start: 0, end: input.length },
+    ]);
+  });
+
+  it('an unclosed triple-backtick comment runs to end of input', () => {
+    const input = '```unclosed';
+    expect(tokenize(input)).toEqual([
+      { type: 'COMMENT', value: input, start: 0, end: input.length },
+    ]);
+  });
+
+  it('== tokenizes as one two-character OPERATOR token, not two single =', () => {
+    expect(tokenize('a==b')).toEqual([
+      { type: 'WORD', value: 'a', start: 0, end: 1 },
+      { type: 'OPERATOR', value: '==', start: 1, end: 3 },
+      { type: 'WORD', value: 'b', start: 3, end: 4 },
     ]);
   });
 
