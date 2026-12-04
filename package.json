@@ -21,7 +21,7 @@
     "generate": "node packages/core/build/compile-commands.ts",
     "typecheck": "tsc -b",
     "test": "vitest run --coverage --exclude '**/*.perf.test.ts'",
-    "test:perf": "vitest run packages/core/src/lexer.perf.test.ts packages/core/src/parser.perf.test.ts",
+    "test:perf": "vitest run packages/core/src/lexer.perf.test.ts packages/core/src/parser.perf.test.ts packages/core/src/format.perf.test.ts",
     "build": "tsc -b && npm run build -w @makepretty/web",
     "ci:check": "npm run test && npm run build && npm run size",
     "build:offline": "node scripts/not-configured.mjs build:offline \"Phase 4 (vite-plugin-singlefile)\"",

@@ -60,12 +60,13 @@ that adds, moves or removes a path.
 │  │  ├─ src/commands.ts          # command-dictionary lookups over the generated data
 │  │  ├─ src/generated/           # commands-data.ts, compiled by `npm run generate` (committed, never hand-edited)
 │  │  ├─ src/parser.ts            # tokens → Pipeline tree. Error-tolerant, lossless, iterative (ADR 0008)
-│  │  ├─ src/test-support/        # test-only shared code (tricky-input corpus, perf harness); imported only by *.test.ts (lint-enforced); not built, not in coverage
-│  │  ├─ src/printer.ts           # tree + options → formatted text (planned, Phase 2)
-│  │  ├─ src/verify.ts            # token-equivalence safety check (planned, Phase 2)
+│  │  ├─ src/test-support/        # test-only shared code (tricky-input corpus, fast-check SPL arbitraries, perf harness); imported only by *.test.ts (lint-enforced); not built, not in coverage
+│  │  ├─ src/printer.ts           # tree + options → formatted text (layout rules: docs/style-guide.md)
+│  │  ├─ src/verify.ts            # token + gap equivalence safety check (ADR 0010)
+│  │  ├─ src/format.ts            # format() and minify(): lex → parse → print → verify, original text on any failure
 │  │  ├─ src/contexts/            # unwrap/wrap: plain, conf, xml, json, yaml (planned, Phase 5)
 │  │  ├─ src/escape.ts            # THE ONLY HTML/XML escaping module (planned, Phase 3)
-│  │  ├─ src/index.ts             # public API: tokenize() today; format(), minify(), verify() from Phase 2
+│  │  ├─ src/index.ts             # public API: tokenize(), parse(), format(), minify(), verify(), STYLE_VERSION
 │  │  ├─ data/commands.yaml       # human-edited command dictionary (source)
 │  │  ├─ data/commands.schema.json # JSON Schema the dictionary is validated against
 │  │  └─ build/compile-commands.ts # commands.yaml → src/generated/commands-data.ts
@@ -355,7 +356,7 @@ Every script in the root `package.json`, in its order. *Placeholder* = runs `scr
 | `generate` | Validates `packages/core/data/commands.yaml` against `commands.schema.json` and compiles it to `packages/core/src/generated/commands-data.ts`. Run by hand after editing the YAML; `test` fails if the committed output is stale |
 | `typecheck` | `tsc -b` across workspaces |
 | `test` | Vitest with v8 coverage of core (thresholds in `vitest.config.ts`): unit, build-plugin and repo-level tests, random-input tests with `FUZZ_RUNS` (default 100 locally, 1000 in CI). Excludes `*.perf.test.ts`. Expected-output fixture tests arrive with the parser/printer (Phase 2) |
-| `test:perf` | Vitest on `packages/core/src/lexer.perf.test.ts` and `parser.perf.test.ts` (linear-time checks), outside coverage instrumentation |
+| `test:perf` | Vitest on `packages/core/src/lexer.perf.test.ts`, `parser.perf.test.ts` and `format.perf.test.ts` (linear-time checks), outside coverage instrumentation |
 | `build` | `tsc -b`, then `vite build` of web + `packages/web/scripts/check-dist.ts` → `packages/web/dist` (respects `BASE_PATH`, injects the security policy) |
 | `ci:check` | `test` → `build` → `size`. Shared by ci.yml's `check` job and deploy.yml's `build` job so they can't drift |
 | `build:offline` | *Placeholder until Phase 4* (see §8). Will be the single-file build → `packages/web/dist-offline/makepretty.html` |

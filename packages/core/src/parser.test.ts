@@ -15,6 +15,7 @@ import {
   type Node,
   type Pipeline,
 } from './parser.js';
+import { anyInput } from './test-support/spl-arbitraries.js';
 import { extraCases, trickyInputCases } from './test-support/tricky-inputs.js';
 
 const runs = Number(process.env.FUZZ_RUNS) || 100;
@@ -462,7 +463,35 @@ describe('parser / parse', () => {
       const starts = diagnostics.map((d) => d.start);
       expect(starts).toEqual([...starts].sort((a, b) => a - b));
     });
+
+    it('counts omitted problems by kind', () => {
+      const none = parse(tokenize(')'.repeat(MAX_DIAGNOSTICS))).omitted;
+      expect(Object.values(none).every((n) => n === 0)).toBe(true);
+
+      const parens = parse(tokenize(')'.repeat(1000))).omitted;
+      expect(parens['unexpected-rparen']).toBe(900);
+      expect(Object.values(parens).reduce((a, b) => a + b, 0)).toBe(900);
+
+      // 105 missing names (the last pipe gets `x`): 100 recorded, 5 omitted; then 3 "]", 2 "(".
+      const mixed = parse(
+        tokenize('a' + ' |'.repeat(MAX_DIAGNOSTICS + 6) + ' x' + ' ]'.repeat(3) + ' f( g('),
+      ).omitted;
+      expect(mixed).toEqual({
+        'unclosed-bracket': 0,
+        'unclosed-paren': 2,
+        'unexpected-rbracket': 3,
+        'unexpected-rparen': 0,
+        'missing-command-name': 5,
+        'depth-limit': 0,
+      });
+    });
   });
+
+  it('flatten() handles a million-token trivia run without overflowing the call stack', () => {
+    // Regression: flatten() used push(...cmd.leading), which throws a RangeError this large.
+    const tokens = tokenize('\n'.repeat(1_000_000));
+    expect(flatten(parse(tokens).pipeline)).toHaveLength(1_000_000);
+  }, 30_000); // 1 MB under coverage instrumentation: the timeout only catches a hang.
 
   describe('lossless on the shared tricky-input corpus', () => {
     it.each([...trickyInputCases, ...extraCases].map((c) => [c.name, c.input] as const))(
@@ -474,39 +503,7 @@ describe('parser / parse', () => {
   });
 
   describe('property-based invariants (fast-check, FUZZ_RUNS=' + runs + ')', () => {
-    // SPL-shaped fragments, so structure (pipes, brackets, calls, commas, quotes, comments)
-    // shows up far more often than in uniformly random strings.
-    const fragment = fc.constantFrom(
-      '|',
-      '[',
-      ']',
-      '(',
-      ')',
-      ',',
-      ' ',
-      '\n',
-      '\r\n',
-      'eval ',
-      'search ',
-      'stats ',
-      'where ',
-      'if',
-      'f(',
-      'x=1',
-      'AND',
-      '"a|b]"',
-      "'f'",
-      '`m(1)`',
-      '```c```',
-      '$tok$',
-      'by',
-    );
-    const splish = fc.array(fragment, { maxLength: 200 }).map((parts) => parts.join(''));
-    const inputs = fc.oneof(
-      fc.string({ maxLength: 2000 }),
-      fc.string({ unit: 'binary', maxLength: 2000 }),
-      splish,
-    );
+    const inputs = anyInput;
 
     it('never throws', () => {
       fc.assert(

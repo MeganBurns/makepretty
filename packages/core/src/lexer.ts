@@ -77,7 +77,8 @@ function isPlaceholderContentChar(code: number): boolean {
 // `datamodel` are intentionally not included yet — still plain WORD, out of scope for now.
 const COMMAND_KEYWORDS = new Set(['by', 'as', 'over', 'where']);
 
-function isCommandKeyword(value: string): boolean {
+/** True for the case-insensitive command keywords (by, as, over, where), in any case. */
+export function isCommandKeyword(value: string): boolean {
   return COMMAND_KEYWORDS.has(value.toLowerCase());
 }
 

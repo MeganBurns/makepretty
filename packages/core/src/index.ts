@@ -17,6 +17,7 @@ export type {
   Command,
   Diagnostic,
   DiagnosticCode,
+  ReportedCode,
   FuncCall,
   Group,
   Node,
@@ -25,3 +26,23 @@ export type {
   Subsearch,
 } from './parser.js';
 export { parse, flatten, isToken, MAX_DEPTH, MAX_DIAGNOSTICS } from './parser.js';
+
+export type {
+  FormatDiagnostic,
+  FormatDiagnosticCode,
+  FormatOptions,
+  FormatResult,
+  IndentOption,
+  PipePosition,
+} from './format.js';
+export {
+  format,
+  minify,
+  normalizeOptions,
+  DEFAULT_FORMAT_OPTIONS,
+  MIN_PRINT_WIDTH,
+  MAX_PRINT_WIDTH,
+} from './format.js';
+
+export type { KeywordCase, VerifyOptions, VerifyResult } from './verify.js';
+export { verify } from './verify.js';

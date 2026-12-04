@@ -47,6 +47,9 @@ export type DiagnosticCode =
   | 'depth-limit'
   | 'too-many-diagnostics';
 
+/** Every code the parser reports per problem; `too-many-diagnostics` is only the summary entry. */
+export type ReportedCode = Exclude<DiagnosticCode, 'too-many-diagnostics'>;
+
 export interface Diagnostic {
   readonly code: DiagnosticCode;
   readonly message: string;
@@ -57,6 +60,8 @@ export interface Diagnostic {
 export interface ParseResult {
   readonly pipeline: Pipeline;
   readonly diagnostics: readonly Diagnostic[];
+  /** How many problems of each kind were past the MAX_DIAGNOSTICS cap (all 0 if none were). */
+  readonly omitted: Readonly<Record<ReportedCode, number>>;
 }
 
 export const MAX_DEPTH = 50;
@@ -66,7 +71,7 @@ export function isToken(node: Node): node is Token {
   return !('kind' in node);
 }
 
-const MESSAGES: Readonly<Record<Exclude<DiagnosticCode, 'too-many-diagnostics'>, string>> = {
+const MESSAGES: Readonly<Record<ReportedCode, string>> = {
   'unclosed-bracket': 'This "[" has no matching "]".',
   'unclosed-paren': 'This "(" has no matching ")".',
   'unexpected-rbracket': 'This "]" has no matching "[".',
@@ -144,7 +149,16 @@ export function parse(tokens: readonly Token[]): ParseResult {
   let omitted = 0;
   let omittedStart = 0;
   let omittedEnd = 0;
-  const report = (code: Exclude<DiagnosticCode, 'too-many-diagnostics'>, at: Token): void => {
+  // One fixed object of counts, so format() can tell whether an omitted problem would block it.
+  const omittedByCode: Record<ReportedCode, number> = {
+    'unclosed-bracket': 0,
+    'unclosed-paren': 0,
+    'unexpected-rbracket': 0,
+    'unexpected-rparen': 0,
+    'missing-command-name': 0,
+    'depth-limit': 0,
+  };
+  const report = (code: ReportedCode, at: Token): void => {
     if (diagnostics.length < MAX_DIAGNOSTICS) {
       diagnostics.push({ code, message: MESSAGES[code], start: at.start, end: at.end });
     } else {
@@ -153,6 +167,7 @@ export function parse(tokens: readonly Token[]): ParseResult {
         omittedEnd = at.end;
       }
       omitted++;
+      omittedByCode[code]++;
     }
   };
 
@@ -407,7 +422,7 @@ export function parse(tokens: readonly Token[]): ParseResult {
       end: omittedEnd,
     });
   }
-  return { pipeline: root.commands, diagnostics };
+  return { pipeline: root.commands, diagnostics, omitted: omittedByCode };
 }
 
 function newPipelineFrame(subsearch: MSubsearch | null): PipelineFrame {
@@ -430,9 +445,11 @@ export function flatten(pipeline: Pipeline): Token[] {
 
 function flattenPipeline(pipeline: Pipeline, out: Token[]): void {
   for (const cmd of pipeline) {
-    out.push(...cmd.leading);
+    // A loop, not push(...spread): a trivia run can hold a million tokens (1 MB of newlines),
+    // and spreading that many arguments throws a RangeError.
+    for (const t of cmd.leading) out.push(t);
     if (cmd.pipe) out.push(cmd.pipe);
-    out.push(...cmd.beforeName);
+    for (const t of cmd.beforeName) out.push(t);
     if (cmd.nameToken) out.push(cmd.nameToken);
     flattenNodes(cmd.args, out);
   }
