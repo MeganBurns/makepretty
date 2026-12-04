@@ -1,4 +1,5 @@
-// CLAUDE.md §4: core never imports from web, and (outside its own *.test.ts files) never imports a
+// CLAUDE.md §4: core never imports from web, and (outside its own *.test.ts files and the test-only
+// src/test-support/ folder) never imports a
 // Node built-in either, so it can later ship as an npm package, a CLI, a browser extension or a VS
 // Code extension. Kept separate, like eslint.bans.js, so tests can prove the bans actually fire.
 //
@@ -11,7 +12,7 @@ import { builtinModules } from 'node:module';
 
 const webMessage = 'core must not import from web (CLAUDE.md §4).';
 const nodeMessage =
-  'packages/core/src must not import Node built-ins outside *.test.ts (CLAUDE.md §4).';
+  'packages/core/src must not import Node built-ins outside *.test.ts and src/test-support/ (CLAUDE.md §4).';
 
 const webPattern = {
   group: ['@makepretty/web', '@makepretty/web/*', '**/web/**'],

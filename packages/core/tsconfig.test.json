@@ -7,6 +7,6 @@
     "outDir": "../../.tsbuild/core-test",
     "tsBuildInfoFile": "../../.tsbuild/core-test.tsbuildinfo"
   },
-  "include": ["src/**/*.test.ts"],
+  "include": ["src/**/*.test.ts", "src/test-support/**/*.ts"],
   "references": [{ "path": "." }]
 }

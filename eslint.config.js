@@ -80,7 +80,8 @@ export default tseslint.config(
     // block's `files`/`ignores` match last, so an unqualified value would silently replace, not add
     // to, the `{ rules: banRules }` block applied earlier for every file.
     files: ['packages/core/src/**/*.ts'],
-    ignores: ['packages/core/src/**/*.test.ts'],
+    // test-support/ is test-only shared code: excluded from the core build (tsconfig.json) and coverage.
+    ignores: ['packages/core/src/**/*.test.ts', 'packages/core/src/test-support/**'],
     rules: {
       'no-restricted-imports': ['error', coreSrcImportOptions],
       'no-restricted-syntax': [

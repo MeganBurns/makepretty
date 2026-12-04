@@ -12,3 +12,16 @@ export { tokenize } from './lexer.js';
 
 export type { HiddenCharMatch } from './hidden-chars.js';
 export { findHiddenChars } from './hidden-chars.js';
+
+export type {
+  Command,
+  Diagnostic,
+  DiagnosticCode,
+  FuncCall,
+  Group,
+  Node,
+  ParseResult,
+  Pipeline,
+  Subsearch,
+} from './parser.js';
+export { parse, flatten, isToken, MAX_DEPTH, MAX_DIAGNOSTICS } from './parser.js';
