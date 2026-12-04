@@ -1,9 +1,12 @@
+import { Decoration } from '@codemirror/view';
 import { describe, expect, it, vi } from 'vitest';
 import { tokenize, type Token } from '@makepretty/core';
-import { classNameForToken, computeCommandPositions } from './highlight.js';
+import { buildDecorations, classNameForToken, computeCommandPositions } from './highlight.js';
 
 // Today's commands.yaml has no `deprecated: true` entry (CLAUDE.md), so the deprecated-marking
-// branch is exercised against a stubbed dictionary entry rather than a real one.
+// branch is exercised against a stubbed dictionary entry rather than a real one. `tokenize` is
+// wrapped as a mock (defaulting to the real implementation) so one test below can override its
+// return value to simulate a core regression, without affecting every other test in this file.
 vi.mock('@makepretty/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@makepretty/core')>();
   return {
@@ -13,6 +16,7 @@ vi.mock('@makepretty/core', async (importOriginal) => {
       name.toLowerCase() === 'oldcmd'
         ? { name: 'oldcmd', category: 'streaming', args: [], deprecated: true, description: 'x' }
         : actual.getCommand(name),
+    tokenize: vi.fn(actual.tokenize),
   };
 });
 
@@ -93,5 +97,19 @@ describe('classNameForToken', () => {
     for (const token of tokenize('a‮b`m`[x](y),1 2.3 AND OR by $tok$')) {
       expect(() => classNameForToken(token, { isCommandPosition: false })).not.toThrow();
     }
+  });
+});
+
+describe('buildDecorations', () => {
+  it('never throws even if core returns malformed/overlapping tokens, and falls back to no decorations', () => {
+    vi.mocked(tokenize).mockReturnValueOnce([
+      { type: 'WORD', value: 'b', start: 5, end: 10 },
+      { type: 'WORD', value: 'a', start: 0, end: 3 }, // out of order -> RangeSetBuilder.add throws
+    ]);
+    let result: ReturnType<typeof buildDecorations> | undefined;
+    expect(() => {
+      result = buildDecorations('whatever');
+    }).not.toThrow();
+    expect(result).toBe(Decoration.none);
   });
 });

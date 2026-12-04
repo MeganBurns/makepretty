@@ -15,24 +15,35 @@ function describe(match: HiddenCharMatch): string {
   return `${match.label} (U+${codePointHex})`;
 }
 
-function build(doc: string): HiddenCharState {
-  const matches = findHiddenChars(doc);
-  const builder = new RangeSetBuilder<Decoration>();
-  for (const match of matches) {
-    const label = describe(match);
-    builder.add(
-      match.start,
-      match.end,
-      Decoration.mark({
-        class: 'cm-hidden-char',
-        // `title` gives a mouse tooltip and an accessible description; `aria-label` replaces what
-        // a screen reader would otherwise announce for an invisible character with the warning —
-        // never changes the actual text content, only how assistive tech describes this span.
-        attributes: { title: label, 'aria-label': label },
-      }),
-    );
+/**
+ * Exported only so a test can prove the fallback below: if a future `findHiddenChars` regression
+ * ever returned overlapping/out-of-order matches, `RangeSetBuilder.add` would throw — this must
+ * degrade to no decorations rather than crash the editor, matching core's own "never throws"
+ * ethos at the UI boundary.
+ */
+export function build(doc: string): HiddenCharState {
+  try {
+    const matches = findHiddenChars(doc);
+    const builder = new RangeSetBuilder<Decoration>();
+    for (const match of matches) {
+      const label = describe(match);
+      builder.add(
+        match.start,
+        match.end,
+        Decoration.mark({
+          class: 'cm-hidden-char',
+          // `title` gives a mouse tooltip and an accessible description; `aria-label` replaces
+          // what a screen reader would otherwise announce for an invisible character with the
+          // warning — never changes the actual text content, only how assistive tech describes
+          // this span.
+          attributes: { title: label, 'aria-label': label },
+        }),
+      );
+    }
+    return { matches, decorations: builder.finish() };
+  } catch {
+    return { matches: [], decorations: Decoration.none };
   }
-  return { matches, decorations: builder.finish() };
 }
 
 const hiddenCharField = StateField.define<HiddenCharState>({
