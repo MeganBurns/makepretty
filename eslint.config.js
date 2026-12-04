@@ -29,9 +29,6 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
-    rules: {
-      '@typescript-eslint/no-implied-eval': 'error',
-    },
   },
   {
     // Tooling scripts and configs run in Node.

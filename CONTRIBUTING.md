@@ -15,6 +15,9 @@ every new package is supply-chain risk, and new runtime dependencies need an ADR
 
 ## Add a test query (fixture)
 
+> **Not live yet:** `tests/fixtures/` and the test runner that checks each pair arrive with the parser/printer
+> (Phase 2). Until then nothing reads these files, but well-anonymised real queries are still welcome.
+
 1. Add `tests/fixtures/NAME.spl` (input) and `tests/fixtures/NAME.formatted.spl` (expected output).
 2. **Anonymise it:** replace hostnames, IPs, usernames, index names and anything internal.
 3. Every formatter bug fix needs a fixture that reproduces it.
