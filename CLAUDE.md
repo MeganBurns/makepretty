@@ -82,7 +82,7 @@ that adds, moves or removes a path.
 │     ├─ vite.config.ts
 │     ├─ index.html
 │     └─ 404.html
-├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt
+├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt, Playwright image pin
 ├─ tests/fixtures/                # real-world queries: NAME.spl + NAME.formatted.spl (planned, Phase 2)
 ├─ e2e/                           # Playwright: functional/, smoke/, a11y, shell, no-outbound specs + egress fixture
 ├─ e2e/xss/                       # XSS payload suite (planned, Phase 3)
@@ -378,8 +378,11 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
 - `ci.yml` — PRs and main: `workflow-lint` (actionlint + zizmor), `check` (lint/types/tests/build/size),
   `e2e (chromium)` (Playwright, Chromium only for the MVP), `dependency-review` (PRs only: blocks vulnerable or
   wrongly licensed deps). Also callable (`workflow_call`) with `fuzz-runs`.
-- `deploy.yml` — push to main: **build once** → test that build → upload Pages artifact → deploy → live smoke test → open an issue on failure.
+- `deploy.yml` — push to main: **build once** (plain runner) → upload Pages + `web-dist` artifacts → `e2e` job tests that build → deploy → live smoke test → open an issue on failure.
   `concurrency: pages` (no cancelling). `github-pages` environment limited to `main`.
+- Playwright jobs (ci `e2e`, deploy `e2e` and `smoke`; never the deploy `build` job) run in the digest-pinned Playwright container image, whose tag
+  must match `@playwright/test` (ADR 0009; enforced by `tests/playwright-image.test.mjs`; bump steps in `docs/runbook.md`).
+  Every job sets `timeout-minutes`.
 - **CodeQL:** GitHub's default setup (JS/TS + Actions), no workflow file.
 - **Parked until needed** (`docs/later/`, with a README saying when to restore each): `release.yml` (release-please, offline
   build, SBOM, checksums, provenance attestations), `scheduled.yml` (weekly heavy fuzz, live smoke, `npm audit`), and the

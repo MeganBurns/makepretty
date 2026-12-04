@@ -106,10 +106,18 @@ describe('buildDecorations', () => {
       { type: 'WORD', value: 'b', start: 5, end: 10 },
       { type: 'WORD', value: 'a', start: 0, end: 3 }, // out of order -> RangeSetBuilder.add throws
     ]);
-    let result: ReturnType<typeof buildDecorations> | undefined;
-    expect(() => {
-      result = buildDecorations('whatever');
-    }).not.toThrow();
-    expect(result).toBe(Decoration.none);
+    // The fallback logs by design; assert that exact log and keep it out of the test output.
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      let result: ReturnType<typeof buildDecorations> | undefined;
+      expect(() => {
+        result = buildDecorations('whatever');
+      }).not.toThrow();
+      expect(result).toBe(Decoration.none);
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy).toHaveBeenCalledWith('[makepretty] highlighting failed', expect.any(Error));
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

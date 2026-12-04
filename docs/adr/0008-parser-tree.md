@@ -56,9 +56,11 @@ tricky input.
   Parsing then resumes normally. `flatten()` and test helpers recurse, which is safe because
   `parse()` caps depth at 50.
 - **Diagnostics.** Each one is `{ code, message, start, end }`, using the offending token's span.
-  They are sorted by position and capped at 100, followed by one `too-many-diagnostics` entry, so a
-  1 MB run of `)` can't produce a million objects. Messages are fixed text and **never include
-  query text**, so they are safe to put in diagnostics reports (§6 Privacy, §10 error boundary).
+  They are sorted by position and capped at 100. Past the cap the parser only counts, then adds one
+  `too-many-diagnostics` entry ("...and K more problems"), placed at the first omitted token, so a
+  1 MB run of `)` can't produce a million objects. Messages are fixed text (plus that count) and
+  **never include query text**, so they are safe to put in diagnostics reports (§6 Privacy, §10
+  error boundary).
 
 ## Consequences
 

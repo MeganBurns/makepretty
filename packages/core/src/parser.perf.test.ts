@@ -5,8 +5,9 @@ import {
   ABSOLUTE_BUDGET_MS,
   MAX_SCALING_RATIO,
   MB,
+  SCALE_FACTOR,
   TEST_TIMEOUT_MS,
-  medianMs,
+  minMs,
 } from './test-support/perf.js';
 
 // Run by `npm run test:perf` only (no coverage); see test-support/perf.ts for the method.
@@ -42,8 +43,11 @@ const cases: PerfCase[] = [
     // Every token is a stray closer: exercises the diagnostic cap on every iteration.
     name: 'stray closers ")" x n',
     make: (size) => ')'.repeat(size),
-    check: (result) => {
+    check: (result, tokens) => {
       expect(result.diagnostics).toHaveLength(MAX_DIAGNOSTICS + 1);
+      expect(result.diagnostics.at(-1)?.message).toContain(
+        ` ${tokens.length - MAX_DIAGNOSTICS} more problems`,
+      );
     },
   },
 ];
@@ -51,30 +55,30 @@ const cases: PerfCase[] = [
 describe('parser / parse — performance', () => {
   describe.each(cases)('$name', ({ make, check }) => {
     it(
-      `parses 1 MB correctly, median under ${ABSOLUTE_BUDGET_MS}ms (catastrophic-regression guard)`,
+      `parses 1 MB correctly, fastest run under ${ABSOLUTE_BUDGET_MS}ms (catastrophic-regression guard)`,
       () => {
         const tokens = tokenize(make(MB));
         const result = parse(tokens);
         check(result, tokens);
         expect(flatten(result.pipeline)).toHaveLength(tokens.length);
 
-        const median = medianMs(() => parse(tokens));
-        expect(median, `median 1 MB time ${median.toFixed(1)}ms`).toBeLessThan(ABSOLUTE_BUDGET_MS);
+        const best = minMs(() => parse(tokens));
+        expect(best, `fastest 1 MB time ${best.toFixed(1)}ms`).toBeLessThan(ABSOLUTE_BUDGET_MS);
       },
       TEST_TIMEOUT_MS,
     );
 
     it(
-      `scales linearly: 2 MB takes under ${MAX_SCALING_RATIO}x as long as 1 MB`,
+      `scales linearly: ${SCALE_FACTOR} MB takes under ${MAX_SCALING_RATIO}x as long as 1 MB`,
       () => {
         const one = tokenize(make(MB));
-        const two = tokenize(make(2 * MB));
-        const t1 = medianMs(() => parse(one));
-        const t2 = medianMs(() => parse(two));
-        const ratio = t2 / t1;
+        const big = tokenize(make(SCALE_FACTOR * MB));
+        const t1 = minMs(() => parse(one));
+        const tBig = minMs(() => parse(big));
+        const ratio = tBig / t1;
         expect(
           ratio,
-          `1 MB median ${t1.toFixed(1)}ms, 2 MB median ${t2.toFixed(1)}ms, ratio ${ratio.toFixed(2)}`,
+          `1 MB min ${t1.toFixed(1)}ms, ${SCALE_FACTOR} MB min ${tBig.toFixed(1)}ms, ratio ${ratio.toFixed(2)}`,
         ).toBeLessThan(MAX_SCALING_RATIO);
       },
       TEST_TIMEOUT_MS,

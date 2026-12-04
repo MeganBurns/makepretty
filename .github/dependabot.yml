@@ -19,6 +19,9 @@ updates:
       dev-dependencies:
         dependency-type: development
         update-types: [minor, patch]
+        # Own PR: its bump must also update the Playwright container image tag + digest in
+        # ci.yml/deploy.yml (tests/playwright-image.test.mjs fails until it does; ADR 0009).
+        exclude-patterns: ['@playwright/test']
       runtime-dependencies:
         dependency-type: production
         # Majors get their own PR so each runtime package's code diff is reviewed on its own (CLAUDE.md §6a).

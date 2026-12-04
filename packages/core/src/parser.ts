@@ -66,15 +66,20 @@ export function isToken(node: Node): node is Token {
   return !('kind' in node);
 }
 
-const MESSAGES: Readonly<Record<DiagnosticCode, string>> = {
+const MESSAGES: Readonly<Record<Exclude<DiagnosticCode, 'too-many-diagnostics'>, string>> = {
   'unclosed-bracket': 'This "[" has no matching "]".',
   'unclosed-paren': 'This "(" has no matching ")".',
   'unexpected-rbracket': 'This "]" has no matching "[".',
   'unexpected-rparen': 'This ")" has no matching "(".',
   'missing-command-name': 'A command name is missing after this "|".',
   'depth-limit': `Nesting deeper than ${MAX_DEPTH} levels is not parsed further.`,
-  'too-many-diagnostics': `More than ${MAX_DIAGNOSTICS} problems found; the rest are not listed.`,
 };
+
+/** The final entry's message. Only numbers go in: never query text (docs/adr/0008-parser-tree.md). */
+function tooManyMessage(omitted: number): string {
+  const what = omitted === 1 ? 'problem' : 'problems';
+  return `...and ${omitted} more ${what} (only the first ${MAX_DIAGNOSTICS} are listed).`;
+}
 
 // Internal, mutable versions of the public (readonly) tree types. Containers are inserted into
 // their parent when opened and completed when closed, so the tree is built in one forward pass.
@@ -134,13 +139,20 @@ function isTrivia(t: Token): boolean {
  */
 export function parse(tokens: readonly Token[]): ParseResult {
   const diagnostics: Diagnostic[] = [];
-  let capped: Diagnostic | null = null;
-  const report = (code: DiagnosticCode, at: Token): void => {
+  // Past the cap, only count: a pathological input (a 1 MB run of ")") must not allocate an
+  // object per problem. The first omitted token's span anchors the final summary entry.
+  let omitted = 0;
+  let omittedStart = 0;
+  let omittedEnd = 0;
+  const report = (code: Exclude<DiagnosticCode, 'too-many-diagnostics'>, at: Token): void => {
     if (diagnostics.length < MAX_DIAGNOSTICS) {
       diagnostics.push({ code, message: MESSAGES[code], start: at.start, end: at.end });
-    } else if (capped === null) {
-      const code2: DiagnosticCode = 'too-many-diagnostics';
-      capped = { code: code2, message: MESSAGES[code2], start: at.start, end: at.end };
+    } else {
+      if (omitted === 0) {
+        omittedStart = at.start;
+        omittedEnd = at.end;
+      }
+      omitted++;
     }
   };
 
@@ -387,7 +399,14 @@ export function parse(tokens: readonly Token[]): ParseResult {
   }
 
   diagnostics.sort((a, b) => a.start - b.start);
-  if (capped !== null) diagnostics.push(capped);
+  if (omitted > 0) {
+    diagnostics.push({
+      code: 'too-many-diagnostics',
+      message: tooManyMessage(omitted),
+      start: omittedStart,
+      end: omittedEnd,
+    });
+  }
   return { pipeline: root.commands, diagnostics };
 }
 

@@ -27,16 +27,13 @@ In `ci.yml`'s `e2e` job, change it back to:
   e2e:
     name: e2e (${{ matrix.browser }})
     # ...
+    # keep timeout-minutes and the Playwright `container:` (it has all three browsers; ADR 0009)
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
     steps:
       # ...
-      - name: Install Playwright browser
-        env:
-          BROWSER: ${{ matrix.browser }}
-        run: npx playwright install --with-deps "$BROWSER"
       - name: Playwright (functional, XSS, no-egress, a11y)
         env:
           BROWSER: ${{ matrix.browser }}

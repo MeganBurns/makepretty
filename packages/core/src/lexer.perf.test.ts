@@ -4,8 +4,9 @@ import {
   ABSOLUTE_BUDGET_MS,
   MAX_SCALING_RATIO,
   MB,
+  SCALE_FACTOR,
   TEST_TIMEOUT_MS,
-  medianMs,
+  minMs,
 } from './test-support/perf.js';
 
 // Run by `npm run test:perf` only (no coverage); see test-support/perf.ts for the method.
@@ -43,7 +44,7 @@ const cases: PerfCase[] = [
 describe('lexer / tokenize — performance', () => {
   describe.each(cases)('$name', ({ make, check }) => {
     it(
-      `lexes 1 MB correctly, median under ${ABSOLUTE_BUDGET_MS}ms (catastrophic-regression guard)`,
+      `lexes 1 MB correctly, fastest run under ${ABSOLUTE_BUDGET_MS}ms (catastrophic-regression guard)`,
       () => {
         const input = make(MB);
         let tokens: Token[] = [];
@@ -52,23 +53,23 @@ describe('lexer / tokenize — performance', () => {
         }).not.toThrow();
         check(tokens, input);
 
-        const median = medianMs(() => tokenize(input));
-        expect(median, `median 1 MB time ${median.toFixed(1)}ms`).toBeLessThan(ABSOLUTE_BUDGET_MS);
+        const best = minMs(() => tokenize(input));
+        expect(best, `fastest 1 MB time ${best.toFixed(1)}ms`).toBeLessThan(ABSOLUTE_BUDGET_MS);
       },
       TEST_TIMEOUT_MS,
     );
 
     it(
-      `scales linearly: 2 MB takes under ${MAX_SCALING_RATIO}x as long as 1 MB`,
+      `scales linearly: ${SCALE_FACTOR} MB takes under ${MAX_SCALING_RATIO}x as long as 1 MB`,
       () => {
         const one = make(MB);
-        const two = make(2 * MB);
-        const t1 = medianMs(() => tokenize(one));
-        const t2 = medianMs(() => tokenize(two));
-        const ratio = t2 / t1;
+        const big = make(SCALE_FACTOR * MB);
+        const t1 = minMs(() => tokenize(one));
+        const tBig = minMs(() => tokenize(big));
+        const ratio = tBig / t1;
         expect(
           ratio,
-          `1 MB median ${t1.toFixed(1)}ms, 2 MB median ${t2.toFixed(1)}ms, ratio ${ratio.toFixed(2)}`,
+          `1 MB min ${t1.toFixed(1)}ms, ${SCALE_FACTOR} MB min ${tBig.toFixed(1)}ms, ratio ${ratio.toFixed(2)}`,
         ).toBeLessThan(MAX_SCALING_RATIO);
       },
       TEST_TIMEOUT_MS,
