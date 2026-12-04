@@ -75,8 +75,25 @@ test.describe('hidden characters', () => {
     const flagged = page.locator('.cm-hidden-char');
     await expect(flagged).toHaveCount(1);
     await expect(flagged).toHaveAttribute('title', /Zero-width space/);
-    await expect(flagged).toHaveAttribute('aria-label', /U\+200B/);
+    await expect(flagged).toHaveAttribute('aria-label', 'Zero-width space (U+200B)');
     await expect(page.locator('.cm-content')).toHaveText('search a​b');
+  });
+
+  test('hovering a flagged character shows a tooltip matching its aria-label', async ({ page }) => {
+    await page.goto('./');
+    // A full-width pipe (U+FF5C) has real width, so the mouse can land on it — a zero-width
+    // space renders 0px wide and can't be hovered reliably.
+    await setEditorText(page, 'search a \uFF5C stats count');
+    const expected = 'Full-width vertical line (looks like a pipe) (U+FF5C)';
+    const flagged = page.locator('.cm-hidden-char');
+    await expect(flagged).toHaveCount(1);
+    // The accessible path (title/aria-label) and the visual tooltip must say the same thing.
+    await expect(flagged).toHaveAttribute('aria-label', expected);
+    await expect(flagged).toHaveAttribute('title', expected);
+    await flagged.hover();
+    const tooltip = page.locator('.cm-tooltip .cm-hidden-char-tooltip');
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveText(expected, { useInnerText: true });
   });
 
   test('a bidi override character is flagged', async ({ page }) => {

@@ -48,31 +48,49 @@ Users paste messy SPL → press Format → copy clean, coloured SPL. Nothing eve
 
 Static single-page app. TypeScript + Vite + CodeMirror 6. npm workspaces monorepo.
 
+Entries marked *(planned, Phase N)* don't exist yet; everything else does. Update this tree in the same PR
+that adds, moves or removes a path.
+
 ```
 /
 ├─ packages/
-│  ├─ core/                 # PURE TS. Zero runtime deps. No DOM, no browser APIs.
-│  │  ├─ src/lexer.ts       # text → tokens. Never throws. Linear time.
-│  │  ├─ src/parser.ts      # tokens → Pipeline tree. Error-tolerant.
-│  │  ├─ src/printer.ts     # tree + options → formatted text
-│  │  ├─ src/verify.ts      # token-equivalence safety check
-│  │  ├─ src/contexts/      # unwrap/wrap: plain, conf, xml, json, yaml
-│  │  ├─ src/escape.ts      # THE ONLY HTML/XML escaping module
-│  │  ├─ data/commands.yaml # human-edited command dictionary (source)
-│  │  └─ src/index.ts       # tokenize(), format(), minify(), verify()
-│  └─ web/                  # the GitHub Pages site
-│     ├─ src/editor/        # CodeMirror StreamLanguage + themes, built on core's lexer
-│     ├─ src/ui/            # toolbar, settings drawer, copy/share/export
-│     ├─ src/state.ts       # single state object (text + settings)
-│     ├─ src/share.ts       # versioned share-link encode/decode
-│     ├─ src/trusted-types.ts
-│     └─ index.html
-├─ tests/fixtures/          # real-world queries: NAME.spl + NAME.formatted.spl
-├─ e2e/                     # Playwright: functional, xss/, a11y, smoke/
-├─ docs/adr/                # design decision records (one short file per decision)
-├─ docs/runbook.md          # rollback, service worker kill switch, incident steps
-├─ docs/later/              # parked CI workflows/jobs + when to restore each
-└─ .github/workflows/       # ci, deploy
+│  ├─ core/                       # PURE TS. Zero runtime deps. No DOM, no browser APIs.
+│  │  ├─ src/lexer.ts             # text → tokens. Never throws. Linear time.
+│  │  ├─ src/hidden-chars.ts      # Trojan Source / look-alike character scan
+│  │  ├─ src/commands.ts          # command-dictionary lookups over the generated data
+│  │  ├─ src/generated/           # commands-data.ts, compiled by `npm run generate` (committed, never hand-edited)
+│  │  ├─ src/parser.ts            # tokens → Pipeline tree. Error-tolerant. (planned, Phase 2)
+│  │  ├─ src/printer.ts           # tree + options → formatted text (planned, Phase 2)
+│  │  ├─ src/verify.ts            # token-equivalence safety check (planned, Phase 2)
+│  │  ├─ src/contexts/            # unwrap/wrap: plain, conf, xml, json, yaml (planned, Phase 5)
+│  │  ├─ src/escape.ts            # THE ONLY HTML/XML escaping module (planned, Phase 3)
+│  │  ├─ src/index.ts             # public API: tokenize() today; format(), minify(), verify() from Phase 2
+│  │  ├─ data/commands.yaml       # human-edited command dictionary (source)
+│  │  ├─ data/commands.schema.json # JSON Schema the dictionary is validated against
+│  │  └─ build/compile-commands.ts # commands.yaml → src/generated/commands-data.ts
+│  └─ web/                        # the GitHub Pages site
+│     ├─ src/main.ts              # entry: mounts the editor into the static shell
+│     ├─ src/styles.css           # themes as CSS custom properties
+│     ├─ src/editor/              # CodeMirror StreamLanguage + themes + hidden-char marks, built on core's lexer
+│     ├─ src/ui/                  # toolbar, settings drawer, copy/share/export (planned, Phase 3)
+│     ├─ src/state.ts             # single state object (text + settings) (planned, Phase 3)
+│     ├─ src/share.ts             # versioned share-link encode/decode (planned, Phase 3)
+│     ├─ src/trusted-types.ts     # the one Trusted Types policy (planned, Phase 2)
+│     ├─ build/                   # Vite plugins (security policy, build info, security.txt) + security.txt template
+│     ├─ scripts/check-dist.ts    # post-build sanity check of dist
+│     ├─ vite.config.ts
+│     ├─ index.html
+│     └─ 404.html
+├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt
+├─ tests/fixtures/                # real-world queries: NAME.spl + NAME.formatted.spl (planned, Phase 2)
+├─ e2e/                           # Playwright: functional/, smoke/, a11y, shell, no-outbound specs + egress fixture
+├─ e2e/xss/                       # XSS payload suite (planned, Phase 3)
+├─ scripts/                       # not-configured.mjs (placeholder scripts), setup-npm.sh (CI npm install)
+├─ docs/adr/                      # design decision records (one short file per decision)
+├─ docs/reviews/                  # dated audits and reviews
+├─ docs/runbook.md                # rollback, service worker kill switch, incident steps
+├─ docs/later/                    # parked CI workflows/jobs + when to restore each
+└─ .github/workflows/             # ci, deploy
 ```
 
 ### Hard architectural rules
@@ -161,7 +179,7 @@ split any `]]>`), `json` (Dashboard Studio: use `JSON.stringify`), `yaml` (detec
 - Never use `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`,
   or string-form `setTimeout`/`setInterval`. ESLint fails the build on these.
 - Render user text with `textContent` or CodeMirror. Error messages and snippets go through `textContent`.
-- **Copy as HTML:** build it with DOM methods (`createElement` + `textContent`) then serialise, OR escape with `core/escape.ts`.
+- **Copy as HTML:** build it with DOM methods (`createElement` + `textContent`) then serialise, OR escape with `core/src/escape.ts` (planned, Phase 3).
   Use **inline styles** (Outlook strips classes), with values taken only from our fixed theme tables.
 - **Copy as Markdown:** fence = one backtick longer than the longest backtick run in the query (SPL uses backticks).
 - **SVG export:** add text with text nodes only; download as a file with the correct file type; never open it on our own domain. PNG: canvas `fillText`.
@@ -183,7 +201,7 @@ form-action 'none'; require-trusted-types-for 'script'; trusted-types app-policy
 Plus `<meta name="referrer" content="no-referrer">`.
 - `style-src 'unsafe-inline'` is a deliberate trade-off: CodeMirror adds its styles at runtime.
 - A policy in a `<meta>` tag can't block other sites embedding ours in a frame (`frame-ancestors`), can't receive violation reports, and can't set HSTS. Accepted: no state-changing actions, no logins. Enforce HTTPS in the Pages settings.
-- **Trusted Types:** one policy only, `app-policy`, in `web/src/trusted-types.ts`.
+- **Trusted Types:** one policy only, `app-policy`, in `web/src/trusted-types.ts` (planned, Phase 2; until then the CSP requires Trusted Types but no policy is registered).
   `createHTML` → throw. `createScript` → throw. `createScriptURL` → allow ONLY the exact service worker URL
   (base-path aware); throw for everything else. Service worker registration needs this.
   Verify CodeMirror and vite-plugin-pwa run with no Trusted Types violations. If one doesn't, record the fix in an ADR. Never loosen the policy without an ADR.
@@ -226,7 +244,8 @@ machine or CI runner, stealing GitHub tokens, or tampering with the shipped site
   `npm diff --diff=<pkg>@<old> --diff=<pkg>@<new>`.
 
 **CI rules:**
-- Dependency code (`npm ci`, `npm run …`) only runs in jobs with `contents: read` and nothing else.
+- Dependency code (`npm ci`, `npm run …`) only runs in jobs with no write-level permissions (`contents: write`,
+  `pages: write`, `id-token: write`, `attestations: write`); read scopes such as `contents: read` and `pages: read` are fine.
   Jobs holding `contents: write`, `pages: write`, `id-token: write` or `attestations: write` must not check out or run npm:
   they only download artifacts and deploy, attest or upload (see `deploy.yml`; `docs/later/release.yml` when restored).
 - No `cache:` in deploy or release jobs. (npm verifies cached tarballs against the lockfile hashes, so this is defence in depth.)
@@ -268,12 +287,14 @@ that skips. Before launch, configure it and restore `docs/later/ci-lighthouse.ym
 - No server redirects → single page only.
 - **Base path:** `vite.config.ts` uses `base: (process.env.BASE_PATH ?? '') + '/'`. Deploy sets `BASE_PATH` from
   `actions/configure-pages` (`/repo-name` on github.io, empty with a custom domain). Playwright's `baseURL` must respect it.
-- **Custom domain:** `packages/web/public/CNAME`; verify the domain in GitHub account settings; tick "Enforce HTTPS".
+- **Custom domain:** `packages/web/public/CNAME` (not created yet: only when a custom domain is chosen); verify the domain in GitHub account settings; tick "Enforce HTTPS".
   If the site is ever removed, delete the DNS records first (otherwise someone could take over the domain).
 - **Service worker** (vite-plugin-pwa, `registerType: 'prompt'`): pre-caches the hashed files only, scoped to the base path,
-  shows a "new version available — reload" prompt. Keep a tested **kill-switch worker** at `packages/web/public/sw-kill.js`, documented in the runbook.
+  shows a "new version available — reload" prompt. Keep a tested **kill-switch worker** at `packages/web/public/sw-kill.js`, documented in the runbook
+  (both the service worker and the kill switch arrive in Phase 4; neither exists yet).
 - **Offline single-file build:** `npm run build:offline` (vite-plugin-singlefile) → `packages/web/dist-offline/makepretty.html`,
-  attached to every GitHub Release for air-gapped and locked-down environments.
+  attached to every GitHub Release for air-gapped and locked-down environments. *Phase 4: today `build:offline` is a
+  placeholder that writes nothing (see §12).*
 
 ## 9. State and share links
 
@@ -322,18 +343,28 @@ Flaky tests: 1 retry in CI only; traces saved on failure. A test that only passe
 
 ## 12. npm scripts (CI depends on these exact names)
 
+Every script in the root `package.json`, in its order. *Placeholder* = runs `scripts/not-configured.mjs`, prints a
+"not yet configured" message and exits 0 so `verify` and CI stay green.
+
 | Script | Does |
 |---|---|
-| `lint` | ESLint (incl. `eslint-plugin-no-unsanitized`, bans on eval/Function/string timers/document.write) + Prettier check |
+| `lint` | `lint:lockfile`, then ESLint (incl. `eslint-plugin-no-unsanitized`, bans on eval/Function/string timers/document.write), then Prettier check |
+| `lint:lockfile` | `lockfile-lint` on `package-lock.json`: npm registry hosts only, HTTPS, integrity hashes, valid package names (§6a) |
+| `generate` | Validates `packages/core/data/commands.yaml` against `commands.schema.json` and compiles it to `packages/core/src/generated/commands-data.ts`. Run by hand after editing the YAML; `test` fails if the committed output is stale |
 | `typecheck` | `tsc -b` across workspaces |
-| `test` | Vitest (unit, expected-output, random-input with `FUZZ_RUNS`) |
-| `build` | Builds core + web → `packages/web/dist` (respects `BASE_PATH`, injects the security policy) |
-| `build:offline` | Single-file build → `packages/web/dist-offline/makepretty.html` |
-| `size` | size-limit against `packages/web/dist` |
-| `test:e2e` | Playwright against `vite preview` of the existing `dist` (accepts `--project=<browser>`) |
-| `test:smoke` | Playwright smoke suite against `SMOKE_URL` |
-| `lhci` | `lhci autorun` using `lighthouserc.json` (`staticDistDir: packages/web/dist`) |
-| `verify` | Runs everything CI runs, locally, in order |
+| `test` | Vitest with v8 coverage of core (thresholds in `vitest.config.ts`): unit, build-plugin and repo-level tests, random-input tests with `FUZZ_RUNS` (default 100 locally, 1000 in CI). Excludes `lexer.perf.test.ts`. Expected-output fixture tests arrive with the parser/printer (Phase 2) |
+| `test:perf` | Vitest on `packages/core/src/lexer.perf.test.ts` alone (lexer linear-time check), outside coverage instrumentation |
+| `build` | `tsc -b`, then `vite build` of web + `packages/web/scripts/check-dist.ts` → `packages/web/dist` (respects `BASE_PATH`, injects the security policy) |
+| `ci:check` | `test` → `build` → `size`. Shared by ci.yml's `check` job and deploy.yml's `build` job so they can't drift |
+| `build:offline` | *Placeholder until Phase 4* (see §8). Will be the single-file build → `packages/web/dist-offline/makepretty.html` |
+| `size` | size-limit (`.size-limit.json`) against `packages/web/dist/assets/*.js` |
+| `test:e2e` | Playwright against `vite preview` of the existing `dist` (fails fast if `dist` is missing; accepts `--project=<browser>`) |
+| `test:smoke` | Playwright smoke suite (`playwright.smoke.config.ts`) against `SMOKE_URL` |
+| `lhci` | *Placeholder until Lighthouse CI is restored* (see §7 and `docs/later/README.md`). Will be `lhci autorun` with a `lighthouserc.json` (`staticDistDir: packages/web/dist`), which doesn't exist yet |
+| `verify` | `lint` → `typecheck` → `test:perf` → `ci:check` → `test:e2e -- --project=chromium` → `lhci`. Mirrors CI's `check` and `e2e` jobs; `workflow-lint` (actionlint, zizmor) and `dependency-review` run in CI only |
+
+`packages/web` also has its own `dev` (Vite dev server), `build` (called by the root `build`) and `preview`
+(used by Playwright's `webServer`).
 
 Node version pinned in `.nvmrc` (current LTS) and `engines`; npm ≥ 12 pinned via `packageManager` and `engines.npm`.
 Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a.
@@ -343,13 +374,14 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
 ## 13. CI/CD (see `.github/workflows/`)
 
 - `ci.yml` — PRs and main: `workflow-lint` (actionlint + zizmor), `check` (lint/types/tests/build/size),
-  `e2e (chromium)` (Playwright, Chromium only for the MVP). Also callable (`workflow_call`) with `fuzz-runs`.
+  `e2e (chromium)` (Playwright, Chromium only for the MVP), `dependency-review` (PRs only: blocks vulnerable or
+  wrongly licensed deps). Also callable (`workflow_call`) with `fuzz-runs`.
 - `deploy.yml` — push to main: **build once** → test that build → upload Pages artifact → deploy → live smoke test → open an issue on failure.
   `concurrency: pages` (no cancelling). `github-pages` environment limited to `main`.
 - **CodeQL:** GitHub's default setup (JS/TS + Actions), no workflow file.
 - **Parked until needed** (`docs/later/`, with a README saying when to restore each): `release.yml` (release-please, offline
   build, SBOM, checksums, provenance attestations), `scheduled.yml` (weekly heavy fuzz, live smoke, `npm audit`), and the
-  `lighthouse`, Firefox/WebKit e2e, `dependency-review` and `pr-title` jobs. Restoring one means re-pinning its actions to SHAs,
+  `lighthouse`, Firefox/WebKit e2e and `pr-title` jobs. Restoring one means re-pinning its actions to SHAs,
   adding its check to the branch ruleset and updating this section.
 
 ### Pipeline rules
@@ -364,7 +396,7 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
   to run checks, or (later) switch release-please to a GitHub App token with minimal permissions. Record the decision in an ADR.
 
 ### Repo settings (manual, one-time)
-- Branch ruleset on `main`: require PR, require checks `check`, `e2e (chromium)`, `workflow-lint` (add each parked job's check
+- Branch ruleset on `main`: require PR, require checks `check`, `e2e (chromium)`, `workflow-lint`, `dependency-review` (add each parked job's check
   when it is restored); block force-push; squash-merge only (the PR title becomes the commit message, so write it as a Conventional Commit).
 - Pages → Source: **GitHub Actions**. Environment `github-pages`: deployment branches = `main` only.
 - Turn on Dependabot alerts, secret scanning + push protection, private vulnerability reporting.
@@ -387,7 +419,7 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
 - Design decisions → `docs/adr/NNNN-title.md` (Context, Decision, Consequences; keep it short).
 - Docs to maintain: README (with principles + non-goals), `CONTRIBUTING.md` (how to add a command or a fixture),
   `SECURITY.md`, `packages/web/build/security.txt` (template; the repo URL comes from `package.json` `"repository"`), `docs/style-guide.md`, `docs/runbook.md`,
-  `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md` (release-please).
+  `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md` (created by release-please once `docs/later/release.yml` is restored; doesn't exist yet).
 - TypeScript `strict: true`, `noUncheckedIndexedAccess: true`. Build target ES2022; browser support = major browsers' versions from the last 2 years. No polyfills.
 
 ## 15. Definition of done (every PR)

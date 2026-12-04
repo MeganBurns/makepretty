@@ -7,6 +7,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
       - name: Check Conventional Commit PR title
         env:
           TITLE: ${{ github.event.pull_request.title }}

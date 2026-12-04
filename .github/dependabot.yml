@@ -21,6 +21,8 @@ updates:
         update-types: [minor, patch]
       runtime-dependencies:
         dependency-type: production
+        # Majors get their own PR so each runtime package's code diff is reviewed on its own (CLAUDE.md §6a).
+        update-types: [minor, patch]
 
   - package-ecosystem: github-actions
     directory: /

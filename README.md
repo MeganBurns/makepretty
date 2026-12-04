@@ -37,7 +37,7 @@ npm run verify    # everything CI runs, in order
 - [SECURITY.md](SECURITY.md) — reporting a vulnerability
 - [docs/adr/](docs/adr/) — design decisions
 - [docs/runbook.md](docs/runbook.md) — rollback and incident steps
-- [docs/style-guide.md](docs/style-guide.md) — how SPL is formatted
+- [docs/style-guide.md](docs/style-guide.md) — how SPL is formatted (placeholder, fills in through Phase 4)
 
 ## License
 

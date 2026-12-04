@@ -16,8 +16,9 @@
 #   spl2        optional; omitted when false
 #   description one line, our own words, 1-120 characters
 #
-# To add or change a command: edit this file, then run `npm run verify` (it compiles and validates
-# this file as part of `npm run generate`). See CONTRIBUTING.md.
+# To add or change a command: edit this file, run `npm run generate` to validate it and regenerate
+# src/generated/commands-data.ts, and commit both. `npm run test` (and so `npm run verify`) validates
+# this file and fails if the generated file is out of date; it never regenerates it. See CONTRIBUTING.md.
 
 dictionaryVersion: '2026-12'
 
