@@ -6,25 +6,30 @@ import { performance } from 'node:perf_hooks';
 // Audit TEST-1: a single cold `Date.now()` measurement against a tight wall-clock budget flaked
 // (more than 2x variance from JIT warm-up and scheduler noise). So each case has two checks:
 //
-// 1. Catastrophic guard: the median of 5 warm runs on 1 MB must be under ABSOLUTE_BUDGET_MS.
+// 1. Catastrophic guard: the fastest of RUNS warm runs on 1 MB must be under ABSOLUTE_BUDGET_MS.
 //    This limit is deliberately generous. It only catches a collapse, not a small slowdown.
-// 2. Scaling: median(2 MB) / median(1 MB) must be under MAX_SCALING_RATIO. Linear code gives
-//    about 2x and O(n^2) gives about 4x. Because it's a ratio, it doesn't depend on machine speed.
+// 2. Scaling: min(SCALE_FACTOR MB) / min(1 MB) must be under MAX_SCALING_RATIO. With a factor of 4,
+//    linear code gives about 4x and O(n^2) about 16x, so a limit of 8x leaves room for noise on
+//    both sides. Because it's a ratio, it doesn't depend on machine speed.
+//
+// Why the minimum, not the median: noise (GC pauses, other processes) only ever adds time, so the
+// fastest run is the best estimate of the real cost. A 1-vs-2 MB median ratio with a 3x limit
+// flaked in CI (3.08 on a linear case) because 2x and 4x are too close to tell apart under noise.
 export const ABSOLUTE_BUDGET_MS = 1000;
-export const MAX_SCALING_RATIO = 3;
-export const RUNS = 5;
+export const SCALE_FACTOR = 4;
+export const MAX_SCALING_RATIO = 8;
+export const RUNS = 7;
 export const MB = 1_000_000;
 export const TEST_TIMEOUT_MS = 30_000;
 
-/** One untimed warm-up call, then the median of `runs` timed calls, in milliseconds. */
-export function medianMs(fn: () => unknown, runs = RUNS): number {
+/** One untimed warm-up call, then the fastest of `runs` timed calls, in milliseconds. */
+export function minMs(fn: () => unknown, runs = RUNS): number {
   fn();
-  const times: number[] = [];
+  let best = Number.POSITIVE_INFINITY;
   for (let i = 0; i < runs; i++) {
     const started = performance.now();
     fn();
-    times.push(performance.now() - started);
+    best = Math.min(best, performance.now() - started);
   }
-  times.sort((a, b) => a - b);
-  return times[Math.floor(times.length / 2)] ?? Number.POSITIVE_INFINITY;
+  return best;
 }

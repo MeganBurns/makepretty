@@ -429,6 +429,34 @@ describe('parser / parse', () => {
       expectLossless(input);
     });
 
+    it('the final entry counts the omitted problems and points at the first one', () => {
+      const { diagnostics } = parse(tokenize(')'.repeat(1000)));
+      const last = diagnostics.at(-1);
+      expect(last?.message).toBe(
+        `...and 900 more problems (only the first ${MAX_DIAGNOSTICS} are listed).`,
+      );
+      expect(last?.start).toBe(MAX_DIAGNOSTICS);
+      expect(last?.end).toBe(MAX_DIAGNOSTICS + 1);
+    });
+
+    it(`exactly ${MAX_DIAGNOSTICS} problems: no summary entry; one more: "1 more problem"`, () => {
+      const atCap = parse(tokenize(')'.repeat(MAX_DIAGNOSTICS))).diagnostics;
+      expect(atCap).toHaveLength(MAX_DIAGNOSTICS);
+      expect(atCap.some((d) => d.code === 'too-many-diagnostics')).toBe(false);
+
+      const over = parse(tokenize(')'.repeat(MAX_DIAGNOSTICS + 1))).diagnostics;
+      expect(over).toHaveLength(MAX_DIAGNOSTICS + 1);
+      expect(over.at(-1)?.code).toBe('too-many-diagnostics');
+      expect(over.at(-1)?.message).toMatch(/^\.\.\.and 1 more problem \(/);
+    });
+
+    it('the summary message never contains query text', () => {
+      const secret = 'hunter2secret';
+      const { diagnostics } = parse(tokenize(`${secret} ` + ') '.repeat(500)));
+      expect(diagnostics.at(-1)?.code).toBe('too-many-diagnostics');
+      expect(diagnostics.every((d) => !d.message.includes(secret))).toBe(true);
+    });
+
     it('diagnostics before the cap are sorted by position', () => {
       const { diagnostics } = parse(tokenize('[ ( a ) ) ] ] [ ('));
       const starts = diagnostics.map((d) => d.start);
