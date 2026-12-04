@@ -30,3 +30,19 @@ export const coreSrcImportOptions = {
   paths: nodeBuiltinPaths,
   patterns: [webPattern, nodeBuiltinPattern],
 };
+
+// `no-restricted-imports` only inspects static `import`/`export...from` declarations, not a
+// dynamic `import()` call — so `await import('node:fs')` in packages/core/src would otherwise
+// reach a Node built-in without tripping the ban above. Closes that gap via `no-restricted-syntax`
+// (same mechanism already used in eslint.bans.js for the Function-constructor/string-timer bans).
+// Some builtin module names (e.g. "fs/promises") already contain a "/"; esquery's attribute-value
+// regex parser treats an unescaped "/" as the regex's closing delimiter, so the alternation below
+// uses de-duplicated base names only and relies on the trailing optional "/subpath" group to match
+// those forms instead of embedding (and having to escape) a literal "/" in the alternation itself.
+const bareBuiltinAlternation = [...new Set(bareBuiltins.map((name) => name.split('/')[0]))].join(
+  '|',
+);
+export const coreSrcDynamicImportBan = {
+  selector: `ImportExpression[source.type='Literal'][source.value=/^(?:node:)?(?:${bareBuiltinAlternation})(?:\\/.*)?$/]`,
+  message: nodeMessage,
+};
