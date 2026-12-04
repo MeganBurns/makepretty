@@ -72,3 +72,7 @@ tricky input.
   flat tokens. That is acceptable for pathological input, and the diagnostic says so.
 - Perf: `parser.perf.test.ts` uses the lexer's harness (moved to `src/test-support/perf.ts`) with a
   1 MB absolute guard and a 2 MB/1 MB ratio below 3.
+- `src/test-support/` may use Node, so it is exempt from core's Node-import ban. In exchange, ESLint
+  bans every shipped core file from importing it, statically or with `import()` (eslint.core-bans.js,
+  proven by tests/core-node-import-ban.test.mjs). `check-dist.ts` fails the build if it ever shows
+  up in `packages/core/dist`.

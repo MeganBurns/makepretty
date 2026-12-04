@@ -60,7 +60,7 @@ that adds, moves or removes a path.
 │  │  ├─ src/commands.ts          # command-dictionary lookups over the generated data
 │  │  ├─ src/generated/           # commands-data.ts, compiled by `npm run generate` (committed, never hand-edited)
 │  │  ├─ src/parser.ts            # tokens → Pipeline tree. Error-tolerant, lossless, iterative (ADR 0008)
-│  │  ├─ src/test-support/        # test-only shared code (tricky-input corpus, perf harness); not built, not in coverage
+│  │  ├─ src/test-support/        # test-only shared code (tricky-input corpus, perf harness); imported only by *.test.ts (lint-enforced); not built, not in coverage
 │  │  ├─ src/printer.ts           # tree + options → formatted text (planned, Phase 2)
 │  │  ├─ src/verify.ts            # token-equivalence safety check (planned, Phase 2)
 │  │  ├─ src/contexts/            # unwrap/wrap: plain, conf, xml, json, yaml (planned, Phase 5)

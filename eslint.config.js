@@ -5,6 +5,9 @@ import { banRules } from './eslint.bans.js';
 import {
   coreSrcDynamicImportBan,
   coreSrcImportOptions,
+  coreSrcNonTestFiles,
+  coreSrcNonTestIgnores,
+  coreSrcTestSupportDynamicImportBan,
   webImportOptions,
 } from './eslint.core-bans.js';
 
@@ -79,15 +82,17 @@ export default tseslint.config(
     // constructor, string-form timers) plus the dynamic-import ban, not just the ban alone — this
     // block's `files`/`ignores` match last, so an unqualified value would silently replace, not add
     // to, the `{ rules: banRules }` block applied earlier for every file.
-    files: ['packages/core/src/**/*.ts'],
-    // test-support/ is test-only shared code: excluded from the core build (tsconfig.json) and coverage.
-    ignores: ['packages/core/src/**/*.test.ts', 'packages/core/src/test-support/**'],
+    // Non-test = not *.test.ts and not test-support/ (test-only, excluded from the core build and
+    // coverage). Shipped source may never import test-support: see eslint.core-bans.js.
+    files: coreSrcNonTestFiles,
+    ignores: coreSrcNonTestIgnores,
     rules: {
       'no-restricted-imports': ['error', coreSrcImportOptions],
       'no-restricted-syntax': [
         'error',
         ...banRules['no-restricted-syntax'].slice(1),
         coreSrcDynamicImportBan,
+        coreSrcTestSupportDynamicImportBan,
       ],
     },
   },
