@@ -300,6 +300,24 @@ export function tokenize(input: string): Token[] {
 
       pos += 1;
       while (pos < len && input.charCodeAt(pos) !== BACKTICK) {
+        // A backtick inside a quoted macro argument (e.g. `comment("it`s here")`) is not the
+        // macro's closing tick: skip the balanced "..." span first, same escaping rule as STRING.
+        if (input.charCodeAt(pos) === DOUBLE_QUOTE) {
+          pos += 1;
+          while (pos < len) {
+            const c2 = input.charCodeAt(pos);
+            if (c2 === BACKSLASH) {
+              pos += pos + 1 < len ? 2 : 1;
+              continue;
+            }
+            if (c2 === DOUBLE_QUOTE) {
+              pos += 1;
+              break;
+            }
+            pos += 1;
+          }
+          continue;
+        }
         pos += 1;
       }
       if (pos < len) {
