@@ -58,7 +58,8 @@ tricky input.
 - **Diagnostics.** Each one is `{ code, message, start, end }`, using the offending token's span.
   They are sorted by position and capped at 100. Past the cap the parser only counts, then adds one
   `too-many-diagnostics` entry ("...and K more problems"), placed at the first omitted token, so a
-  1 MB run of `)` can't produce a million objects. Messages are fixed text (plus that count) and
+  1 MB run of `)` can't produce a million objects. `ParseResult.omitted` counts the omitted problems by
+  kind (one fixed object), so a caller can still tell whether any of them matters. Messages are fixed text (plus that count) and
   **never include query text**, so they are safe to put in diagnostics reports (§6 Privacy, §10
   error boundary).
 

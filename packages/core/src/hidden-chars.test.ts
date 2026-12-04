@@ -10,6 +10,12 @@ describe('findHiddenChars', () => {
     expect(findHiddenChars('index=main | stats count by host')).toEqual([]);
   });
 
+  it('handles 1 MB of zero-width spaces without throwing', () => {
+    const matches = findHiddenChars('\u200b'.repeat(1_000_000));
+    expect(matches).toHaveLength(1_000_000);
+    expect(matches[999_999]).toMatchObject({ start: 999_999, end: 1_000_000 });
+  }, 30_000); // 1 MB under coverage instrumentation: the timeout only catches a hang.
+
   it('flags a bidi override character and reports its position and label', () => {
     const input = 'index=main‮evil';
     const matches = findHiddenChars(input);
