@@ -226,7 +226,8 @@ machine or CI runner, stealing GitHub tokens, or tampering with the shipped site
   `npm diff --diff=<pkg>@<old> --diff=<pkg>@<new>`.
 
 **CI rules:**
-- Dependency code (`npm ci`, `npm run …`) only runs in jobs with `contents: read` and nothing else.
+- Dependency code (`npm ci`, `npm run …`) only runs in jobs with no write-level permissions (`contents: write`,
+  `pages: write`, `id-token: write`, `attestations: write`); read scopes such as `contents: read` and `pages: read` are fine.
   Jobs holding `contents: write`, `pages: write`, `id-token: write` or `attestations: write` must not check out or run npm:
   they only download artifacts and deploy, attest or upload (see `deploy.yml`; `docs/later/release.yml` when restored).
 - No `cache:` in deploy or release jobs. (npm verifies cached tarballs against the lockfile hashes, so this is defence in depth.)
@@ -343,13 +344,14 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
 ## 13. CI/CD (see `.github/workflows/`)
 
 - `ci.yml` — PRs and main: `workflow-lint` (actionlint + zizmor), `check` (lint/types/tests/build/size),
-  `e2e (chromium)` (Playwright, Chromium only for the MVP). Also callable (`workflow_call`) with `fuzz-runs`.
+  `e2e (chromium)` (Playwright, Chromium only for the MVP), `dependency-review` (PRs only: blocks vulnerable or
+  wrongly licensed deps). Also callable (`workflow_call`) with `fuzz-runs`.
 - `deploy.yml` — push to main: **build once** → test that build → upload Pages artifact → deploy → live smoke test → open an issue on failure.
   `concurrency: pages` (no cancelling). `github-pages` environment limited to `main`.
 - **CodeQL:** GitHub's default setup (JS/TS + Actions), no workflow file.
 - **Parked until needed** (`docs/later/`, with a README saying when to restore each): `release.yml` (release-please, offline
   build, SBOM, checksums, provenance attestations), `scheduled.yml` (weekly heavy fuzz, live smoke, `npm audit`), and the
-  `lighthouse`, Firefox/WebKit e2e, `dependency-review` and `pr-title` jobs. Restoring one means re-pinning its actions to SHAs,
+  `lighthouse`, Firefox/WebKit e2e and `pr-title` jobs. Restoring one means re-pinning its actions to SHAs,
   adding its check to the branch ruleset and updating this section.
 
 ### Pipeline rules
@@ -364,7 +366,7 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
   to run checks, or (later) switch release-please to a GitHub App token with minimal permissions. Record the decision in an ADR.
 
 ### Repo settings (manual, one-time)
-- Branch ruleset on `main`: require PR, require checks `check`, `e2e (chromium)`, `workflow-lint` (add each parked job's check
+- Branch ruleset on `main`: require PR, require checks `check`, `e2e (chromium)`, `workflow-lint`, `dependency-review` (add each parked job's check
   when it is restored); block force-push; squash-merge only (the PR title becomes the commit message, so write it as a Conventional Commit).
 - Pages → Source: **GitHub Actions**. Environment `github-pages`: deployment branches = `main` only.
 - Turn on Dependabot alerts, secret scanning + push protection, private vulnerability reporting.
