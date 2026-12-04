@@ -513,6 +513,11 @@ describe('lexer / tokenize', () => {
     expect(tokenize(input)).toEqual([{ type: 'MACRO', value: input, start: 0, end: input.length }]);
   });
 
+  it('an escaped quote inside a quoted macro argument does not terminate it early', () => {
+    const input = '`comment("say \\"hi\\"")`';
+    expect(tokenize(input)).toEqual([{ type: 'MACRO', value: input, start: 0, end: input.length }]);
+  });
+
   it('a short backtick run inside a comment does not close it early', () => {
     const input = '```a``b```';
     expect(tokenize(input)).toEqual([
