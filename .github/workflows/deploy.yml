@@ -39,12 +39,12 @@ jobs:
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - run: npm ci
       - run: npm audit signatures
-      - run: npm run test
-      - name: Build (with Pages base path)
+      # Shared with ci.yml's check job so the two can't silently drift apart (CLAUDE.md §6a).
+      # BASE_PATH only matters to the build step; test and size ignore it.
+      - name: test, build (with Pages base path), size
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: npm run build
-      - run: npm run size
+        run: npm run ci:check
       - name: Install Playwright (chromium)
         run: npx playwright install --with-deps chromium
       - name: E2E against the exact artifact being shipped
