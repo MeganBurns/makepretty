@@ -32,23 +32,23 @@
     "verify": "npm run lint && npm run typecheck && npm run test:perf && npm run ci:check && npm run test:e2e -- --project=chromium && npm run lhci"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "@size-limit/file": "14.3.0",
-    "@types/node": "26.6.6",
-    "@vitest/coverage-v8": "5.1.1",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
     "ajv": "8.20.0",
     "eslint": "10.15.0",
     "eslint-plugin-no-unsanitized": "4.1.5",
     "fast-check": "4.11.0",
-    "lockfile-lint": "5.1.0",
+    "lockfile-lint": "5.1.1",
     "prettier": "3.10.1",
     "size-limit": "14.3.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.73.0",
-    "vite": "8.3.8",
-    "vitest": "5.1.1",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
     "yaml": "2.9.1"
   }
 }
