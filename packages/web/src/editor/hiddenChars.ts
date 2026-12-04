@@ -41,7 +41,10 @@ export function build(doc: string): HiddenCharState {
       );
     }
     return { matches, decorations: builder.finish() };
-  } catch {
+  } catch (err) {
+    // TODO(playbook 4.6): once the "Copy diagnostics" error boundary exists, route this there
+    // too. Never log doc/match text here — only the error — per CLAUDE.md's no-query-text rule.
+    console.error('[makepretty] hidden-character scan failed', err);
     return { matches: [], decorations: Decoration.none };
   }
 }

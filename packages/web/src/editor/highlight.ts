@@ -111,7 +111,10 @@ export function buildDecorations(doc: string): DecorationSet {
       }
     }
     return builder.finish();
-  } catch {
+  } catch (err) {
+    // TODO(playbook 4.6): once the "Copy diagnostics" error boundary exists, route this there
+    // too. Never log doc/token text here — only the error — per CLAUDE.md's no-query-text rule.
+    console.error('[makepretty] highlighting failed', err);
     return Decoration.none;
   }
 }
