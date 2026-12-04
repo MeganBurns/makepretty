@@ -3,12 +3,20 @@
 // either half. See eslint.config.js and eslint.core-bans.js.
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
-import { coreSrcImportOptions, webImportOptions } from '../eslint.core-bans.js';
+import { banRules } from '../eslint.bans.js';
+import {
+  coreSrcDynamicImportBan,
+  coreSrcImportOptions,
+  webImportOptions,
+} from '../eslint.core-bans.js';
 
 const eslint = new ESLint({
   overrideConfigFile: true,
   overrideConfig: [
-    { files: ['**/*.ts'], languageOptions: { ecmaVersion: 'latest', sourceType: 'module' } },
+    {
+      files: ['**/*.ts'],
+      languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+    },
     {
       files: ['packages/core/**'],
       rules: { 'no-restricted-imports': ['error', webImportOptions] },
@@ -16,7 +24,14 @@ const eslint = new ESLint({
     {
       files: ['packages/core/src/**/*.ts'],
       ignores: ['packages/core/src/**/*.test.ts'],
-      rules: { 'no-restricted-imports': ['error', coreSrcImportOptions] },
+      rules: {
+        'no-restricted-imports': ['error', coreSrcImportOptions],
+        'no-restricted-syntax': [
+          'error',
+          ...banRules['no-restricted-syntax'].slice(1),
+          coreSrcDynamicImportBan,
+        ],
+      },
     },
   ],
 });
@@ -73,5 +88,47 @@ describe('core Node-builtin import ban (CLAUDE.md §4)', () => {
     expect(
       await errorRules("import { tokenize } from './lexer.js';", 'packages/core/src/parser.ts'),
     ).toEqual([]);
+  });
+
+  it('rejects a dynamic import() of a bare Node builtin in non-test core source', async () => {
+    expect(
+      await errorRules(
+        "export async function f() { const fs = await import('fs'); return fs.readFileSync; }",
+        'packages/core/src/lexer.ts',
+      ),
+    ).toContain('no-restricted-syntax');
+  });
+
+  it('rejects a dynamic import() of a node: subpath builtin in non-test core source', async () => {
+    expect(
+      await errorRules(
+        "export async function f() { return import('node:fs/promises'); }",
+        'packages/core/src/lexer.ts',
+      ),
+    ).toContain('no-restricted-syntax');
+  });
+
+  it('allows a dynamic import() of a relative module in non-test core source', async () => {
+    expect(
+      await errorRules(
+        "export async function f() { return import('./lexer.js'); }",
+        'packages/core/src/parser.ts',
+      ),
+    ).toEqual([]);
+  });
+
+  it('allows a dynamic import() of a Node builtin in a *.test.ts file', async () => {
+    expect(
+      await errorRules(
+        "export async function f() { return import('node:fs'); }",
+        'packages/core/src/lexer.test.ts',
+      ),
+    ).toEqual([]);
+  });
+
+  it('still rejects the Function constructor in non-test core source (the union did not drop it)', async () => {
+    expect(
+      await errorRules("const f = new Function('return 1');", 'packages/core/src/lexer.ts'),
+    ).toContain('no-restricted-syntax');
   });
 });

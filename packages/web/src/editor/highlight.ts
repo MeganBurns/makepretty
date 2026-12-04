@@ -90,19 +90,33 @@ export function classNameForToken(token: Token, ctx: ClassifyContext): string {
   }
 }
 
-function buildDecorations(doc: string): DecorationSet {
-  const tokens = tokenize(doc);
-  const positions = computeCommandPositions(tokens);
-  const builder = new RangeSetBuilder<Decoration>();
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i]!;
-    if (token.end <= token.start) continue;
-    const className = classNameForToken(token, { isCommandPosition: positions[i]! });
-    if (className) {
-      builder.add(token.start, token.end, Decoration.mark({ class: className }));
+/**
+ * Exported only so a test can prove the fallback below: core guarantees tokens are always
+ * contiguous and non-overlapping (lexer.test.ts's fast-check round-trip property), so
+ * `RangeSetBuilder.add` should never actually throw here — but if a future core regression ever
+ * broke that guarantee, this must degrade to no highlighting rather than crash the editor,
+ * matching core's own "never throws" ethos at the UI boundary.
+ */
+export function buildDecorations(doc: string): DecorationSet {
+  try {
+    const tokens = tokenize(doc);
+    const positions = computeCommandPositions(tokens);
+    const builder = new RangeSetBuilder<Decoration>();
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i]!;
+      if (token.end <= token.start) continue;
+      const className = classNameForToken(token, { isCommandPosition: positions[i]! });
+      if (className) {
+        builder.add(token.start, token.end, Decoration.mark({ class: className }));
+      }
     }
+    return builder.finish();
+  } catch (err) {
+    // TODO(playbook 4.6): once the "Copy diagnostics" error boundary exists, route this there
+    // too. Never log doc/token text here — only the error — per CLAUDE.md's no-query-text rule.
+    console.error('[makepretty] highlighting failed', err);
+    return Decoration.none;
   }
-  return builder.finish();
 }
 
 // A StateField recomputes synchronously as part of the same transaction that changed the doc —

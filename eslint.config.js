@@ -2,7 +2,11 @@ import js from '@eslint/js';
 import noUnsanitized from 'eslint-plugin-no-unsanitized';
 import tseslint from 'typescript-eslint';
 import { banRules } from './eslint.bans.js';
-import { coreSrcImportOptions, webImportOptions } from './eslint.core-bans.js';
+import {
+  coreSrcDynamicImportBan,
+  coreSrcImportOptions,
+  webImportOptions,
+} from './eslint.core-bans.js';
 
 export default tseslint.config(
   {
@@ -74,10 +78,19 @@ export default tseslint.config(
     // CLAUDE.md §4: core's own non-test source stays Node-free too (its tests may use Node, e.g.
     // FUZZ_RUNS). Restates the web-import ban above alongside the Node ban: flat config doesn't merge
     // a rule's options across matching blocks, so this file scope needs the union, not just the delta.
+    // Same reason `no-restricted-syntax` here is the global banRules entries (Function
+    // constructor, string-form timers) plus the dynamic-import ban, not just the ban alone — this
+    // block's `files`/`ignores` match last, so an unqualified value would silently replace, not add
+    // to, the `{ rules: banRules }` block applied earlier for every file.
     files: ['packages/core/src/**/*.ts'],
     ignores: ['packages/core/src/**/*.test.ts'],
     rules: {
       'no-restricted-imports': ['error', coreSrcImportOptions],
+      'no-restricted-syntax': [
+        'error',
+        ...banRules['no-restricted-syntax'].slice(1),
+        coreSrcDynamicImportBan,
+      ],
     },
   },
 );
