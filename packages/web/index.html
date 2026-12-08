@@ -26,14 +26,11 @@
         >
           Format
         </button>
-        <button
-          type="button"
-          id="btn-copy"
-          class="btn"
-          disabled
-          title="Copy is coming in the next release"
-        >
+        <button type="button" id="btn-copy" class="btn" title="Copy the search as plain text">
           Copy
+        </button>
+        <button type="button" id="btn-copy-as" class="btn" popovertarget="copy-menu">
+          Copy as…
         </button>
         <button type="button" id="btn-minify" class="btn" title="Put the whole search on one line">
           Minify
@@ -67,6 +64,21 @@
     <div id="examples-menu" class="popover" popover aria-labelledby="examples-title">
       <p id="examples-title" class="popover-title">Try an example</p>
       <ul class="popover-list"></ul>
+    </div>
+    <div id="copy-menu" class="popover" popover aria-labelledby="copy-title">
+      <p id="copy-title" class="popover-title">Copy as</p>
+      <ul class="popover-list">
+        <li>
+          <button type="button" id="btn-copy-html" class="btn btn-menu">
+            HTML (coloured, for email and docs)
+          </button>
+        </li>
+        <li>
+          <button type="button" id="btn-copy-markdown" class="btn btn-menu">
+            Markdown (code block)
+          </button>
+        </li>
+      </ul>
     </div>
     <main>
       <div id="editor" class="editor-box" role="region" aria-label="SPL editor"></div>

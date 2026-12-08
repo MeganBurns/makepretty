@@ -242,8 +242,8 @@ a {
   font-size: 0.8125rem;
 }
 
-/* Examples menu: a native popover (light dismiss and Escape for free), placed under its button by
-   ui/toolbar.ts. */
+/* Toolbar menus (Examples, Copy as…): native popovers (light dismiss and Escape for free), placed
+   under their button by ui/popover.ts. */
 .popover {
   position: fixed;
   inset: auto;

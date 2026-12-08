@@ -10,6 +10,6 @@
     "outDir": "../../.tsbuild/web-test",
     "tsBuildInfoFile": "../../.tsbuild/web-test.tsbuildinfo"
   },
-  "include": ["src/**/*.test.ts"],
+  "include": ["src/**/*.test.ts", "src/test-support/**/*.ts"],
   "references": [{ "path": "." }, { "path": "../core" }]
 }

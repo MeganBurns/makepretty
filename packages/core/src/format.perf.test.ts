@@ -16,8 +16,8 @@ import {
 // - Scaling uses 1 MB vs MB / SCALE_FACTOR (250 KB) instead of 4 MB vs 1 MB. The factor is still 4,
 //   so linear code gives about 4x and O(n^2) about 16x, against the same limit of 8x.
 // - The 1 MB absolute check reuses the scaling check's fastest-of-RUNS 1 MB time instead of timing
-//   1 MB again. A single timed run is not enough: under parallel test files, single 1 MB runs were
-//   measured at 1,010-1,128 ms against the 1,000 ms limit while the fastest of 7 stayed well under.
+//   1 MB again. A single timed run is not enough: back when perf files ran in parallel, single 1 MB runs
+//   were measured at 1,010-1,128 ms against the 1,000 ms limit while the fastest of 7 stayed well under.
 const SMALL = MB / SCALE_FACTOR;
 
 // Each case makes about 8 calls on 1 MB and 8 on 250 KB. The timeout only stops a hung test; the

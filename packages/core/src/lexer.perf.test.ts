@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tokenize, type Token } from './lexer.js';
 import {
   ABSOLUTE_BUDGET_MS,
+  LARGE_SCALE_BASE,
   MAX_SCALING_RATIO,
   MB,
   SCALE_FACTOR,
@@ -15,11 +16,14 @@ interface PerfCase {
   name: string;
   make: (size: number) => string;
   check: (tokens: Token[], input: string) => void;
+  /** Smaller input of the scaling check (the larger is SCALE_FACTOR times it). Default 1 MB. */
+  scaleBase?: number;
 }
 
 const cases: PerfCase[] = [
   {
     name: 'typical search terms',
+    scaleBase: LARGE_SCALE_BASE,
     make: (size) => 'index=main foo=bar '.repeat(Math.ceil(size / 19)).slice(0, size),
     check: (tokens, input) => {
       expect(tokens.length).toBeGreaterThan(0);
@@ -32,6 +36,7 @@ const cases: PerfCase[] = [
     // input. Both the inner quote-skip loop and the outer macro loop must each run to EOF exactly
     // once with no backtracking.
     name: 'unterminated backtick+quote (macro quote-skip)',
+    scaleBase: LARGE_SCALE_BASE,
     make: (size) => '`"' + 'x'.repeat(size - 2),
     check: (tokens, input) => {
       expect(tokens).toHaveLength(1);
@@ -42,7 +47,9 @@ const cases: PerfCase[] = [
 ];
 
 describe('lexer / tokenize — performance', () => {
-  describe.each(cases)('$name', ({ make, check }) => {
+  describe.each(cases)('$name', ({ make, check, scaleBase = MB }) => {
+    const baseMb = scaleBase / MB;
+    const bigMb = SCALE_FACTOR * baseMb;
     it(
       `lexes 1 MB correctly, fastest run under ${ABSOLUTE_BUDGET_MS}ms (catastrophic-regression guard)`,
       () => {
@@ -60,16 +67,16 @@ describe('lexer / tokenize — performance', () => {
     );
 
     it(
-      `scales linearly: ${SCALE_FACTOR} MB takes under ${MAX_SCALING_RATIO}x as long as 1 MB`,
+      `scales linearly: ${bigMb} MB takes under ${MAX_SCALING_RATIO}x as long as ${baseMb} MB`,
       () => {
-        const one = make(MB);
-        const big = make(SCALE_FACTOR * MB);
-        const t1 = minMs(() => tokenize(one));
+        const base = make(scaleBase);
+        const big = make(SCALE_FACTOR * scaleBase);
+        const tBase = minMs(() => tokenize(base));
         const tBig = minMs(() => tokenize(big));
-        const ratio = tBig / t1;
+        const ratio = tBig / tBase;
         expect(
           ratio,
-          `1 MB min ${t1.toFixed(1)}ms, ${SCALE_FACTOR} MB min ${tBig.toFixed(1)}ms, ratio ${ratio.toFixed(2)}`,
+          `${baseMb} MB min ${tBase.toFixed(1)}ms, ${bigMb} MB min ${tBig.toFixed(1)}ms, ratio ${ratio.toFixed(2)}`,
         ).toBeLessThan(MAX_SCALING_RATIO);
       },
       TEST_TIMEOUT_MS,
