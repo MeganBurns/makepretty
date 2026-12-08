@@ -11,6 +11,42 @@ export const CSP_POLICY =
 
 export const REFERRER_POLICY = 'no-referrer';
 
+/**
+ * The only Trusted Types policy names the security policy may allow (CLAUDE.md §6). The policy
+ * itself (`packages/web/src/trusted-types.ts`) lands with the service worker (playbook 4.4, SEC-1).
+ */
+export const TRUSTED_TYPES_POLICY_NAMES: readonly string[] = ['app-policy'];
+
+/** Splits a security policy into directive name (lowercased) → its values. */
+export function parseCsp(policy: string): Map<string, string[]> {
+  const directives = new Map<string, string[]>();
+  for (const part of policy.split(';')) {
+    const [name, ...values] = part.trim().split(/\s+/);
+    if (name) directives.set(name.toLowerCase(), values);
+  }
+  return directives;
+}
+
+/**
+ * Problems with a policy's Trusted Types directives: it must require Trusted Types for scripts and
+ * allow exactly TRUSTED_TYPES_POLICY_NAMES (no extra names, `*`, `'allow-duplicates'` or `'none'`).
+ */
+export function trustedTypesProblems(policy: string): string[] {
+  const csp = parseCsp(policy);
+  const problems: string[] = [];
+  const required = csp.get('require-trusted-types-for');
+  if (required?.join(' ') !== "'script'")
+    problems.push(
+      `require-trusted-types-for must be exactly 'script' (got ${required?.join(' ')})`,
+    );
+  const names = csp.get('trusted-types');
+  const expected = [...TRUSTED_TYPES_POLICY_NAMES].sort();
+  if (names === undefined) problems.push('trusted-types directive missing');
+  else if ([...names].sort().join(' ') !== expected.join(' '))
+    problems.push(`trusted-types must list exactly ${expected.join(' ')} (got ${names.join(' ')})`);
+  return problems;
+}
+
 /** The two `<meta>` tags, written out literally (Vite's tag injection would escape `'` as `&#39;`). */
 export const SECURITY_META_TAGS =
   `<meta http-equiv="Content-Security-Policy" content="${CSP_POLICY}">\n` +

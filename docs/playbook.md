@@ -139,7 +139,14 @@ credited in THIRD_PARTY_NOTICES). Add a test that runs every pair.
 Show me 5 of the formatted outputs for style review before finishing.
 ```
 
-### 2.4 Trusted Types live
+### 2.4 Trusted Types live ✅ complete
+
+Done as "prove enforcement, defer the policy": `e2e/trusted-types.spec.ts` shows innerHTML, eval and
+`new Function` are blocked, only `app-policy` may be created, and normal use (type, paste, highlight, hidden
+characters) raises no violation. `check-dist` and `html-plugins.test.ts` pin the `trusted-types` names to
+CLAUDE.md §6. `web/src/trusted-types.ts` is **deferred to 4.4** (audit SEC-1): nothing needs a policy until the
+service worker does, and an unused policy would only widen what's allowed.
+
 ```
 Read CLAUDE.md §6 Trusted Types. Add web/src/trusted-types.ts with the single app-policy, turn on the full
 policy, and add Playwright tests that fail on any `securitypolicyviolation`. If CodeMirror or anything else
@@ -204,7 +211,9 @@ Acceptance: actionlint and zizmor clean, all three e2e browsers and Lighthouse g
 - 4.1 Long-list breaking for eval / case() / stats (bump STYLE_VERSION if any existing fixture output changes)
 - 4.2 Full command dictionary + deprecated flags + dictionary version in footer
 - 4.3 Hidden-character "fix" button + share-link warning banner
-- 4.4 PWA (registerType 'prompt'), kill-switch worker, runbook steps tested
+- 4.4 PWA (registerType 'prompt'), kill-switch worker, runbook steps tested, plus `web/src/trusted-types.ts` with the
+  single `app-policy` (createHTML/createScript throw; createScriptURL allows only the exact, base-path-aware SW URL) —
+  audit SEC-1. Extend `e2e/trusted-types.spec.ts` to cover SW registration and vite-plugin-pwa
 - 4.5 Offline single-file build (`build:offline`) and a check that it works with no network at all
 - 4.6 Error boundary with "Copy diagnostics" (never includes the query unless the user ticks a box)
 - 4.7 Restore `scheduled.yml` from docs/later/ (weekly heavy fuzz, live smoke, `npm audit`) once `SITE_URL` is set

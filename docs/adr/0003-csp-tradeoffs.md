@@ -20,5 +20,6 @@ CodeMirror inserts its styles at runtime.
 
 - Inline styles are possible for an attacker who already has HTML injection; we rely on never inserting HTML.
 - Top-level navigation isn't blocked by the policy, so runtime dependency updates get a code-diff review.
-- Open: confirm CodeMirror and vite-plugin-pwa run with no Trusted Types violations; record any fix in a new ADR.
+- CodeMirror runs with no Trusted Types violations (proven by `e2e/trusted-types.spec.ts`). Open until playbook 4.4:
+  confirm vite-plugin-pwa does too, and register `app-policy` then (audit SEC-1); record any fix in a new ADR.
   Loosening the policy also needs an ADR.
