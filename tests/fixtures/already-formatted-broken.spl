@@ -1,0 +1,11 @@
+index=web
+| eval band=case(response_ms<100, "fast",
+        response_ms<500, "ok",
+        response_ms<2000, "slow",
+        true(), "very slow"),
+    kb=round(bytes/1024, 1)
+| join type=left host
+    [ search index=infra sourcetype=inventory
+    | dedup host
+    | fields host, owner, site ]
+| table host band kb owner

@@ -1,0 +1,3 @@
+index=web
+    `comment("x")`
+| stats count

@@ -1,0 +1,4 @@
+index=web
+| transaction clientip maxspan=30m maxpause=5m startswith="login" endswith="logout"
+| where duration>600
+| table clientip duration eventcount

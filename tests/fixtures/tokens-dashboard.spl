@@ -1,0 +1,1 @@
+index=$index_tok$ sourcetype=$st$ host=$form.host$ earliest=$time.earliest$ latest=$time.latest$ | stats count by $split_by$

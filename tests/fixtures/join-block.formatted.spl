@@ -1,0 +1,6 @@
+index=web status=500
+| join type=left host
+    [ search index=infra sourcetype=inventory
+    | dedup host
+    | fields host, owner, site ]
+| table host owner site

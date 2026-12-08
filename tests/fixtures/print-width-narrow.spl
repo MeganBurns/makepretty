@@ -1,0 +1,1 @@
+index=web | stats count as hits, dc(clientip) as visitors by host

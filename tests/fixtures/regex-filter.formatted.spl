@@ -1,0 +1,3 @@
+index=proxy
+| regex url!="^https?://[a-z0-9.-]+\.example\.com/"
+| regex _raw="(?i)(cmd|powershell)\.exe\s+[/-]c"

@@ -1,0 +1,1 @@
+index=mail | rex field=_raw "from=<(?<sender>[^>]+)>\s+to=<(?<rcpt>[^>]+)>\s+proto=(?<proto>smtp|esmtp)" | rex "subject=\"(?<subject>[^\"]*)\"" | table sender rcpt proto subject

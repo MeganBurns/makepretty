@@ -1,0 +1,6 @@
+index=wineventlog EventCode=4732 Group_Name="Administrators" NOT
+    [ | inputlookup approved_admins.csv
+    | fields user ]
+| eval actor=coalesce(src_user, SubjectUserName, "unknown"), target=coalesce(user, MemberName)
+| stats earliest(_time) as first_seen, values(actor) as actors by target, dest
+| convert ctime(first_seen)

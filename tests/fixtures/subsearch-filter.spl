@@ -1,0 +1,1 @@
+index=auth action=success [search index=threat sourcetype=ioc | fields src_ip] | table _time user src_ip

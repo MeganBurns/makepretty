@@ -1,0 +1,1 @@
+index=web | stats count by clientip | where count > 1000 AND NOT cidrmatch("10.0.0.0/8", clientip)

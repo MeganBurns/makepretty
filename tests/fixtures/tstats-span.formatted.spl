@@ -1,0 +1,2 @@
+| tstats count where index=net sourcetype=firewall by _time span=1h
+| timechart span=1h sum(count) as events

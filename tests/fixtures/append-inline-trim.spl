@@ -1,0 +1,1 @@
+index=web | stats count by host | append [ search index=web_archive host=host-02 ]

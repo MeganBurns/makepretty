@@ -1,0 +1,1 @@
+index=web [search index=x | fields host | stats count

@@ -1,0 +1,5 @@
+index=web
+| eval category=case(match(uri_path, "^/api/"), "api",
+        match(uri_path, "^/static/"), "static",
+        like(uri_path, "/admin%"), "admin",
+        true(), "page")

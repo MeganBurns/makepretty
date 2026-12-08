@@ -1,0 +1,1 @@
+index=web | eval x=if(a>1, "y", "n" | table x

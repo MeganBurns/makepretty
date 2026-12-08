@@ -1,0 +1,5 @@
+index=web
+| timechart span=1h count as current
+| appendcols
+    [ search index=web earliest=-48h@h latest=-24h@h
+    | timechart span=1h count as previous ]

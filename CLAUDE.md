@@ -84,7 +84,7 @@ that adds, moves or removes a path.
 │     ├─ index.html
 │     └─ 404.html
 ├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt, Playwright image pin
-├─ tests/fixtures/                # real-world queries: NAME.spl + NAME.formatted.spl (planned, Phase 2)
+├─ tests/fixtures/                # NAME.spl + hand-written NAME.formatted.spl (+ optional NAME.options.json); run by core/src/fixtures.test.ts; see its README
 ├─ e2e/                           # Playwright: functional/, smoke/, a11y, shell, no-outbound specs + egress fixture
 ├─ e2e/xss/                       # XSS payload suite (planned, Phase 3)
 ├─ scripts/                       # not-configured.mjs (placeholder scripts), setup-npm.sh (CI npm install)
@@ -153,8 +153,9 @@ Plus `minify()` to collapse to a single line.
 a diagnostic** ("couldn't format safely — please report this query"). The UI shows the original. Never show unverified output.
 
 ### Formatting style is versioned
-`STYLE_VERSION` is separate from the app version. Any change that alters output for existing fixtures
-must bump `STYLE_VERSION` and get a CHANGELOG entry. Avoid churn: teams keep SPL in Git and diff it.
+`STYLE_VERSION` is separate from the app version. It stays 1 until the first public release with the Format
+button; from then on, any change to existing output (including existing fixtures) must bump `STYLE_VERSION`
+and get a CHANGELOG entry. Avoid churn: teams keep SPL in Git and diff it.
 
 ### Command dictionary
 `packages/core/data/commands.yaml` → validated against a JSON Schema in CI → compiled to compact JSON at build time.
@@ -355,7 +356,7 @@ Every script in the root `package.json`, in its order. *Placeholder* = runs `scr
 | `lint:lockfile` | `lockfile-lint` on `package-lock.json`: npm registry hosts only, HTTPS, integrity hashes, valid package names (§6a) |
 | `generate` | Validates `packages/core/data/commands.yaml` against `commands.schema.json` and compiles it to `packages/core/src/generated/commands-data.ts`. Run by hand after editing the YAML; `test` fails if the committed output is stale |
 | `typecheck` | `tsc -b` across workspaces |
-| `test` | Vitest with v8 coverage of core (thresholds in `vitest.config.ts`): unit, build-plugin and repo-level tests, random-input tests with `FUZZ_RUNS` (default 100 locally, 1000 in CI). Excludes `*.perf.test.ts`. Expected-output fixture tests arrive with the parser/printer (Phase 2) |
+| `test` | Vitest with v8 coverage of core (thresholds in `vitest.config.ts`): unit, build-plugin and repo-level tests, random-input tests with `FUZZ_RUNS` (default 100 locally, 1000 in CI). Excludes `*.perf.test.ts`. Includes the `tests/fixtures/` expected-output pairs (`packages/core/src/fixtures.test.ts`) |
 | `test:perf` | Vitest on `packages/core/src/lexer.perf.test.ts`, `parser.perf.test.ts` and `format.perf.test.ts` (linear-time checks), outside coverage instrumentation |
 | `build` | `tsc -b`, then `vite build` of web + `packages/web/scripts/check-dist.ts` → `packages/web/dist` (respects `BASE_PATH`, injects the security policy) |
 | `ci:check` | `test` → `build` → `size`. Shared by ci.yml's `check` job and deploy.yml's `build` job so they can't drift |

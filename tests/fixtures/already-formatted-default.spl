@@ -1,0 +1,4 @@
+index=web sourcetype=access_combined status>=500
+| stats count by host, uri_path
+| sort -count
+| head 10

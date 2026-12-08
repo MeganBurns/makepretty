@@ -1,0 +1,5 @@
+index=a
+    [ `comment("vips only")`
+    search index=b
+    | fields user ]
+| stats count by user

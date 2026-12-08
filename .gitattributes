@@ -1,0 +1,2 @@
+# Fixtures are byte-exact test data: CRLF inputs and hidden characters must survive any git config.
+tests/fixtures/** -text

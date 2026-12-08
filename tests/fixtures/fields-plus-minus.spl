@@ -1,0 +1,1 @@
+index=web | fields + host, status, bytes | fields - _*

@@ -1,0 +1,4 @@
+index=auth action=failure
+| sort 0 _time
+| streamstats time_window=5m count as failures by user
+| where failures>=10
