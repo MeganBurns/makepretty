@@ -1,0 +1,74 @@
+// Editor-level actions: Format/Minify as one undoable step, loading an example, and the input cap.
+import { isolateHistory } from '@codemirror/commands';
+import { EditorState, type Extension } from '@codemirror/state';
+import type { EditorView } from '@codemirror/view';
+import type { FormatDiagnostic, FormatResult } from '@makepretty/core';
+import { mapOffset } from '../cursor.js';
+
+/** userEvent for whole-document replacements we make ourselves (exempt from the input cap). */
+export const FORMAT_EVENT = 'input.format';
+export const EXAMPLE_EVENT = 'input.example';
+
+export type TransformOutcome =
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'unchanged' }
+  | { readonly kind: 'changed' }
+  | { readonly kind: 'refused'; readonly diagnostic: FormatDiagnostic | undefined };
+
+/**
+ * Runs `transform` (format or minify) on the whole document. On success, replaces the document in
+ * one transaction, isolated in the undo history so one Ctrl+Z restores the exact previous text, and
+ * keeps the cursor on the same token. On refusal, the document is left untouched.
+ */
+export function applyTransform(
+  view: EditorView,
+  transform: (text: string) => FormatResult,
+): TransformOutcome {
+  const before = view.state.doc.toString();
+  if (before.trim() === '') return { kind: 'empty' };
+  const result = transform(before);
+  if (!result.formatted) return { kind: 'refused', diagnostic: result.diagnostics[0] };
+  if (result.text === before) return { kind: 'unchanged' };
+  const head = mapOffset(before, result.text, view.state.selection.main.head);
+  view.dispatch({
+    changes: { from: 0, to: before.length, insert: result.text },
+    selection: { anchor: head },
+    scrollIntoView: true,
+    userEvent: FORMAT_EVENT,
+    annotations: isolateHistory.of('full'),
+  });
+  return { kind: 'changed' };
+}
+
+/** Replaces the document (e.g. with an example) as one undoable step. */
+export function replaceDocument(view: EditorView, text: string): void {
+  view.dispatch({
+    changes: { from: 0, to: view.state.doc.length, insert: text },
+    selection: { anchor: 0 },
+    scrollIntoView: true,
+    userEvent: EXAMPLE_EVENT,
+    annotations: isolateHistory.of('full'),
+  });
+}
+
+/** Selects [from, to) (clamped to the document) and focuses the editor. */
+export function revealRange(view: EditorView, from: number, to: number): void {
+  const len = view.state.doc.length;
+  const a = Math.max(0, Math.min(len, from));
+  const b = Math.max(a, Math.min(len, to));
+  view.dispatch({ selection: { anchor: a, head: b }, scrollIntoView: true });
+  view.focus();
+}
+
+/**
+ * Rejects edits that would grow the document past `max` characters (CLAUDE.md §6) and calls
+ * `onReject`. Shrinking edits are always allowed, and so is our own formatter output.
+ */
+export function inputCap(max: number, onReject: () => void): Extension {
+  return EditorState.transactionFilter.of((tr) => {
+    if (!tr.docChanged || tr.newDoc.length <= max) return tr;
+    if (tr.newDoc.length <= tr.startState.doc.length || tr.isUserEvent(FORMAT_EVENT)) return tr;
+    onReject();
+    return [];
+  });
+}

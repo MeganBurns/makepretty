@@ -113,8 +113,10 @@ test('normal use (type, paste, highlight, hidden characters) causes no violation
   await openApp(page);
   const content = page.locator('.cm-content');
 
-  // Type.
+  // Type (into an empty editor: first load shows an example query).
   await content.click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.press('Delete');
   await content.pressSequentially('search index=main "error | timeout" | stats count');
   await expect(page.locator('.cm-tok-string')).toHaveText('"error | timeout"');
   await expect(page.locator('.cm-tok-command-transforming')).toHaveText('stats');

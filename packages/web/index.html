@@ -16,15 +16,167 @@
       <span class="toolbar-tagline"
         >Format and highlight Splunk® SPL searches, right in your browser</span
       >
-      <div class="toolbar-actions" role="toolbar" aria-label="Editor actions"></div>
+      <div class="toolbar-actions" role="group" aria-label="Editor actions">
+        <button
+          type="button"
+          id="btn-format"
+          class="btn btn-primary"
+          aria-keyshortcuts="Control+Shift+F Meta+Shift+F"
+          title="Format (Ctrl+Shift+F, or ⌘⇧F on a Mac)"
+        >
+          Format
+        </button>
+        <button
+          type="button"
+          id="btn-copy"
+          class="btn"
+          disabled
+          title="Copy is coming in the next release"
+        >
+          Copy
+        </button>
+        <button type="button" id="btn-minify" class="btn" title="Put the whole search on one line">
+          Minify
+        </button>
+        <button type="button" id="btn-examples" class="btn" popovertarget="examples-menu">
+          Examples
+        </button>
+        <button
+          type="button"
+          id="btn-share"
+          class="btn"
+          disabled
+          title="Share links are coming in the next release"
+        >
+          Share
+        </button>
+        <button type="button" id="btn-settings" class="btn" aria-haspopup="dialog">Settings</button>
+        <button
+          type="button"
+          id="btn-help"
+          class="btn btn-icon"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Shift+?"
+          aria-label="Keyboard shortcuts"
+          title="Keyboard shortcuts (?)"
+        >
+          ?
+        </button>
+      </div>
     </header>
+    <div id="examples-menu" class="popover" popover aria-labelledby="examples-title">
+      <p id="examples-title" class="popover-title">Try an example</p>
+      <ul class="popover-list"></ul>
+    </div>
     <main>
       <div id="editor" class="editor-box" role="region" aria-label="SPL editor"></div>
+      <div class="status-bar">
+        <p id="status" class="status-text" role="status"></p>
+        <button type="button" id="status-where" class="btn btn-small" hidden>Show where</button>
+        <button type="button" id="status-dismiss" class="btn btn-small" hidden>Dismiss</button>
+      </div>
       <p id="editor-help" class="sr-only">
         Tab inserts indentation. To move focus out of the editor with the keyboard, press Escape,
         then Tab.
       </p>
     </main>
+    <dialog id="settings-dialog" class="drawer" aria-labelledby="settings-title">
+      <div class="dialog-header">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" class="btn btn-small" data-close>Close</button>
+      </div>
+      <p class="dialog-note">
+        Settings are saved in this browser only. They apply the next time you press Format.
+      </p>
+      <fieldset>
+        <legend>Indent</legend>
+        <label><input type="radio" name="indent" value="2" /> 2 spaces</label>
+        <label><input type="radio" name="indent" value="4" /> 4 spaces</label>
+        <label><input type="radio" name="indent" value="tab" /> Tab</label>
+      </fieldset>
+      <fieldset>
+        <legend>Pipe position</legend>
+        <label><input type="radio" name="pipePosition" value="lineStart" /> Start of line</label>
+        <label><input type="radio" name="pipePosition" value="lineEnd" /> End of line</label>
+      </fieldset>
+      <div class="field">
+        <label for="opt-keywordCase">Keyword case (by, as, over, where)</label>
+        <select id="opt-keywordCase" name="keywordCase">
+          <option value="preserve">Keep as written</option>
+          <option value="upper">UPPERCASE</option>
+          <option value="lower">lowercase</option>
+        </select>
+      </div>
+      <div class="field">
+        <label
+          ><input type="checkbox" id="opt-breakLongLists" name="breakLongLists" /> Break long lists
+          one item per line</label
+        >
+      </div>
+      <div class="field">
+        <label for="opt-printWidth">Line width (20–1000)</label>
+        <input
+          type="number"
+          id="opt-printWidth"
+          name="printWidth"
+          min="20"
+          max="1000"
+          step="1"
+          inputmode="numeric"
+        />
+      </div>
+      <button type="button" id="settings-reset" class="btn">Reset to defaults</button>
+    </dialog>
+    <dialog id="help-dialog" class="modal" aria-labelledby="help-title">
+      <div class="dialog-header">
+        <h2 id="help-title">Keyboard shortcuts</h2>
+        <button type="button" class="btn btn-small" data-close>Close</button>
+      </div>
+      <table class="shortcuts">
+        <tbody>
+          <tr>
+            <th scope="row">
+              <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> (Mac: <kbd>⌘</kbd><kbd>⇧</kbd
+              ><kbd>F</kbd>)
+            </th>
+            <td>Format</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>Ctrl</kbd>+<kbd>Z</kbd> (Mac: <kbd>⌘</kbd><kbd>Z</kbd>)</th>
+            <td>Undo (a Format or Minify undoes in one step)</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> (Mac:
+              <kbd>⌘</kbd><kbd>⇧</kbd><kbd>Z</kbd>)
+            </th>
+            <td>Redo</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>?</kbd></th>
+            <td>Show this list (when the editor doesn't have focus)</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>Tab</kbd></th>
+            <td>Indent, inside the editor</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>Esc</kbd> then <kbd>Tab</kbd></th>
+            <td>Leave the editor with the keyboard</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>Esc</kbd></th>
+            <td>Close a dialog or menu</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="dialog-note">
+        On keyboard layouts whose F key types another letter (for example Cyrillic or Greek), the
+        Format shortcut uses the key in the F position. On other Latin layouts (for example Dvorak)
+        it uses the letter F. <kbd>?</kbd> is however your layout types a question mark. Shortcuts
+        can't be changed yet.
+      </p>
+    </dialog>
     <footer>
       <p>
         Not affiliated with or endorsed by Splunk LLC or Cisco. Splunk is a trademark or registered
