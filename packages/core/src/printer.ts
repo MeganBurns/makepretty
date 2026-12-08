@@ -41,8 +41,14 @@ const STATS_FAMILY = new Set([
   'chart',
   'timechart',
 ]);
-// Commands where a by/as/over/where may be a search term or a field name: never re-cased.
+// Commands where a by/as/over/where may be a search term or a field name: never re-cased, and never
+// broken before as a clause.
 const NO_RECASE = new Set(['search', 'where', 'eval', 'fieldformat']);
+// Clause keywords a long command breaks before (any command outside NO_RECASE).
+const CLAUSE_KEYWORDS = new Set(['by', 'over', 'where']);
+// Commands with a `from datamodel=…` clause. `from` is a plain WORD (ADR 0005), so it's matched here
+// by value, and only in these commands.
+const FROM_CLAUSE = new Set(['tstats']);
 
 /** Columns a tab counts for when measuring line width. */
 const TAB_WIDTH = 4;
@@ -309,32 +315,45 @@ class Printer {
   private printArgs(cmd: Command, level: number, flat: boolean): void {
     const name = cmd.name.toLowerCase();
     const isStats = STATS_FAMILY.has(name);
-    const canBreak = this.opts.breakLongLists && !flat && (isStats || EVAL_FAMILY.has(name));
+    const isList = isStats || EVAL_FAMILY.has(name);
+    const canBreak = this.opts.breakLongLists && !flat && isList;
     const long =
-      canBreak &&
+      this.opts.breakLongLists &&
+      !flat &&
       level * this.unitWidth + this.width(this.measureCommand(cmd)) > this.opts.printWidth;
+    const listBreak = long && isList;
+    const clauseBreak = long && !NO_RECASE.has(name);
+    const hasFrom = FROM_CLAUSE.has(name);
     const recase = this.opts.keywordCase !== 'preserve' && !NO_RECASE.has(name);
     const ctx: Ctx = { cmdLevel: level, forceLevel: level + 1, flat, breakCalls: canBreak };
     const sig = cmd.args.filter((n) => !isToken(n) || isSignificant(n));
 
     let afterComma = false;
-    let inBy = false;
+    let inClause = false;
     sig.forEach((node, k) => {
       if (isToken(node) && isCommentLike(node)) {
         // A comment right after a comma stays on the comma's line.
         this.emit(node, ctx.forceLevel);
         return;
       }
-      if (long && afterComma && !inBy) this.request({ kind: 'breakIfGap', level: level + 1 });
+      if (listBreak && afterComma && !inClause) {
+        this.request({ kind: 'breakIfGap', level: level + 1 });
+      }
       afterComma = false;
       if (!isToken(node)) {
         this.printNode(node, ctx);
         return;
       }
       const lower = node.value.toLowerCase();
-      if (long && isStats && node.type === 'KEYWORD' && (lower === 'by' || lower === 'over')) {
+      if (
+        clauseBreak &&
+        ((node.type === 'KEYWORD' && CLAUSE_KEYWORDS.has(lower)) ||
+          (hasFrom && node.type === 'WORD' && lower === 'from')) &&
+        !isOperator(sig[k - 1]) &&
+        !isOperator(sig[k + 1])
+      ) {
         this.request({ kind: 'breakIfGap', level: level + 1 });
-        inBy = true;
+        inClause = true;
       }
       afterComma = node.type === 'COMMA';
       let value = node.value;

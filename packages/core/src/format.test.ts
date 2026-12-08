@@ -352,6 +352,64 @@ describe('format — layout', () => {
       expect(fmt(input, { printWidth: 30 })).toBe(input);
     });
   });
+
+  describe('clause breaks', () => {
+    it('breaks a long tstats before from, where and by', () => {
+      expect(
+        fmt('| tstats count from datamodel=Web where Web.status=500 by Web.src', {
+          printWidth: 40,
+        }),
+      ).toBe(
+        lines(
+          '| tstats count',
+          '    from datamodel=Web',
+          '    where Web.status=500',
+          '    by Web.src',
+        ),
+      );
+    });
+
+    it('breaks before by/over/where in commands outside the list families', () => {
+      expect(fmt('| top limit=20 user_name by host_name', { printWidth: 30 })).toBe(
+        lines('| top limit=20 user_name', '    by host_name'),
+      );
+      expect(fmt('| xyseries host_name over status by count', { printWidth: 30 })).toBe(
+        lines('| xyseries host_name', '    over status', '    by count'),
+      );
+    });
+
+    it('only breaks before from in tstats', () => {
+      const input = '| inputlookup accounts.csv from earlier_lookup';
+      expect(fmt(input, { printWidth: 30 })).toBe(input);
+    });
+
+    it('never breaks in search, where, eval or fieldformat', () => {
+      for (const input of [
+        'search index=web by host over status where ok',
+        '| where status_code > 500 OR by > 10',
+        '| eval label = "x" . by . "y"',
+        '| fieldformat label = "x" . where',
+      ]) {
+        expect(fmt(input, { printWidth: 20 })).toBe(input);
+      }
+    });
+
+    it('does not break before a keyword next to an operator, or without a gap', () => {
+      expect(fmt('| tstats count where by=1 from=2 index=web', { printWidth: 20 })).toBe(
+        lines('| tstats count', '    where by=1 from=2 index=web'),
+      );
+      const tight = '| tstats count(bytes)where index=web';
+      expect(fmt(tight, { printWidth: 20 })).toBe(tight);
+    });
+
+    it('leaves short commands, and every command when the option is off', () => {
+      expect(fmt('| tstats count from datamodel=Web by Web.src')).toBe(
+        '| tstats count from datamodel=Web by Web.src',
+      );
+      const long = '| tstats count from datamodel=Web where Web.status=500 by Web.src';
+      expect(fmt(long, { printWidth: 40, breakLongLists: false })).toBe(long);
+    });
+  });
 });
 
 describe('format — fallback and edge cases', () => {

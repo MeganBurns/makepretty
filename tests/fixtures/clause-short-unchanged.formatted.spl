@@ -1,0 +1,3 @@
+| tstats count from datamodel=Web where Web.status=500 by Web.src
+| chart count over host by status
+| top limit=5 user by host

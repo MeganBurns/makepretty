@@ -138,7 +138,8 @@ Error-tolerant: unknown commands pass through unchanged; unbalanced brackets pro
 
 ### Printer options (keep to ~5)
 `indent` (2 | 4 | tab), `pipePosition` (lineStart | lineEnd), `keywordCase` (preserve | upper | lower),
-`breakLongLists` (eval/case()/stats args one per line past `printWidth`), `printWidth` (default 100).
+`breakLongLists` (past `printWidth`: eval/case()/stats args one per line, and a break before each top-level
+`where`/`by`/`over`, plus `from` in `tstats`), `printWidth` (default 100).
 Plus `minify()` to collapse to a single line.
 **Strings, regexes, comments and macros are copied exactly as written, always.**
 

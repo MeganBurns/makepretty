@@ -1,0 +1,1 @@
+index=web | chart count as requests, avg(response_ms) as avg_response_ms, max(response_ms) as max_ms over uri_path by status_class
