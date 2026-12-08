@@ -9,6 +9,8 @@ import { MAX_EDITOR_CHARS } from './limits.js';
 import { browserStorage } from './settings.js';
 import { createStore } from './state.js';
 import { setupCheatSheet } from './ui/cheatsheet.js';
+import { setupCopy } from './ui/copy.js';
+import { setupMenuPopover } from './ui/popover.js';
 import { setupSettingsDrawer } from './ui/settings-drawer.js';
 import { createStatus, type Status } from './ui/status.js';
 import { setupToolbar } from './ui/toolbar.js';
@@ -40,6 +42,9 @@ if (container) {
   const cheatSheet = setupCheatSheet(document.getElementById('btn-help'));
   setupSettingsDrawer(store, document.getElementById('btn-settings'));
   setupToolbar({ view: editor, store, status, cheatSheet, examples: EXAMPLES });
+  setupCopy(editor, status);
+  const copyMenu = document.getElementById('copy-menu');
+  if (copyMenu) setupMenuPopover(copyMenu, document.getElementById('btn-copy-as'));
 }
 
 // Marks that the bundle ran under the production security policy (checked by e2e and smoke tests).

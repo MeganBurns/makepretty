@@ -6,6 +6,7 @@ import type { Example } from '../examples.js';
 import { isFormatShortcut, isHelpShortcut } from '../shortcuts.js';
 import type { Store } from '../state.js';
 import type { CheatSheet } from './cheatsheet.js';
+import { setupMenuPopover } from './popover.js';
 import type { Status } from './status.js';
 
 export interface ToolbarDeps {
@@ -100,16 +101,5 @@ function setupExamples(view: EditorView, status: Status, examples: readonly Exam
     item.append(button);
     list.append(item);
   }
-  const opener = document.getElementById('btn-examples');
-  menu.addEventListener('beforetoggle', (e) => {
-    if (e.newState !== 'open' || !opener) return;
-    // Place the menu under its button, kept on screen (CSSOM, not an HTML or style string).
-    const r = opener.getBoundingClientRect();
-    const width = Math.min(window.innerWidth - 16, 18 * 16);
-    menu.style.top = `${Math.round(r.bottom + 4)}px`;
-    menu.style.left = `${Math.round(Math.max(8, Math.min(r.left, window.innerWidth - width - 8)))}px`;
-  });
-  menu.addEventListener('toggle', (e) => {
-    if (e.newState === 'open') list.querySelector('button')?.focus();
-  });
+  setupMenuPopover(menu, document.getElementById('btn-examples'));
 }

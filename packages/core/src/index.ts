@@ -46,3 +46,5 @@ export {
 
 export type { KeywordCase, VerifyOptions, VerifyResult } from './verify.js';
 export { verify } from './verify.js';
+
+export { escapeHtml } from './escape.js';

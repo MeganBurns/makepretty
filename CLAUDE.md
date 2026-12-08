@@ -65,16 +65,18 @@ that adds, moves or removes a path.
 │  │  ├─ src/verify.ts            # token + gap equivalence safety check (ADR 0010)
 │  │  ├─ src/format.ts            # format() and minify(): lex → parse → print → verify, original text on any failure
 │  │  ├─ src/contexts/            # unwrap/wrap: plain, conf, xml, json, yaml (planned, Phase 5)
-│  │  ├─ src/escape.ts            # THE ONLY HTML/XML escaping module (planned, Phase 3)
-│  │  ├─ src/index.ts             # public API: tokenize(), parse(), format(), minify(), verify(), STYLE_VERSION
+│  │  ├─ src/escape.ts            # THE ONLY HTML/XML escaping module (escapeHtml)
+│  │  ├─ src/index.ts             # public API: tokenize(), parse(), format(), minify(), verify(), escapeHtml(), STYLE_VERSION
 │  │  ├─ data/commands.yaml       # human-edited command dictionary (source)
 │  │  ├─ data/commands.schema.json # JSON Schema the dictionary is validated against
 │  │  └─ build/compile-commands.ts # commands.yaml → src/generated/commands-data.ts
 │  └─ web/                        # the GitHub Pages site
 │     ├─ src/main.ts              # entry: mounts the editor and wires the static shell's toolbar/dialogs
 │     ├─ src/styles.css           # themes as CSS custom properties
-│     ├─ src/editor/              # CodeMirror StreamLanguage + themes + hidden-char marks, built on core's lexer
-│     ├─ src/ui/                  # toolbar, settings drawer, cheat sheet, status line (copy/share/export: planned, Phase 3)
+│     ├─ src/editor/              # CodeMirror StreamLanguage + themes + hidden-char marks, built on core's lexer; palette.ts = fixed copy-as-HTML theme table
+│     ├─ src/ui/                  # toolbar, menus, settings drawer, cheat sheet, status line, copy (share/export: planned, Phase 3)
+│     ├─ src/copy-formats.ts      # pure copy builders: toHtml() (escape.ts + palette table), toMarkdown()
+│     ├─ src/test-support/        # test-only helpers (theme CSS parsing); not built, not in coverage
 │     ├─ src/state.ts             # single state object (text + settings)
 │     ├─ src/settings.ts          # settings validation (key allowlist) + local storage load/save
 │     ├─ src/shortcuts.ts         # layout-aware shortcut matching (ADR 0011)
@@ -189,7 +191,7 @@ split any `]]>`), `json` (Dashboard Studio: use `JSON.stringify`), `yaml` (detec
 - Never use `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`,
   or string-form `setTimeout`/`setInterval`. ESLint fails the build on these.
 - Render user text with `textContent` or CodeMirror. Error messages and snippets go through `textContent`.
-- **Copy as HTML:** build it with DOM methods (`createElement` + `textContent`) then serialise, OR escape with `core/src/escape.ts` (planned, Phase 3).
+- **Copy as HTML:** build it with DOM methods (`createElement` + `textContent`) then serialise, OR escape with `core/src/escape.ts`.
   Use **inline styles** (Outlook strips classes), with values taken only from our fixed theme tables.
 - **Copy as Markdown:** fence = one backtick longer than the longest backtick run in the query (SPL uses backticks).
 - **SVG export:** add text with text nodes only; download as a file with the correct file type; never open it on our own domain. PNG: canvas `fillText`.
