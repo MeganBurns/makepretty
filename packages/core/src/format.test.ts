@@ -168,6 +168,10 @@ describe('format — layout', () => {
       );
     });
 
+    it('formats a subsearch holding only whitespace', () => {
+      expect(fmt('search a [ ] | head 1')).toBe(lines('search a []', '| head 1'));
+    });
+
     it('uses the indent option: 2 spaces or a tab', () => {
       const input = 'index=a | join id [search index=b | fields id]';
       expect(fmt(input, { indent: 2 })).toBe(
@@ -214,6 +218,24 @@ describe('format — layout', () => {
       expect(fmt('index=a [```why```\nsearch b | head 1]')).toBe(
         lines('index=a', '    [ ```why```', '    search b', '    | head 1 ]'),
       );
+    });
+
+    it('keeps a comment between "|" and the command name (measured stats command)', () => {
+      expect(fmt('a | ```note``` stats count by host')).toBe(
+        lines('a', '| ```note``` stats count by host'),
+      );
+    });
+
+    it('measures the line after a comment that spans lines from its last line', () => {
+      // The comment's first line alone is past printWidth; its last line is short, so the
+      // subsearch after it still fits inline.
+      const long = 'x'.repeat(40);
+      const input = 'search a ```' + long + '\nend``` [search c]';
+      expect(fmt(input, { printWidth: 30 })).toBe(input);
+    });
+
+    it('keeps a comment inside a group', () => {
+      expect(fmt('search (a ```note``` b)')).toBe('search (a ```note``` b)');
     });
 
     it('formats comment-only input', () => {

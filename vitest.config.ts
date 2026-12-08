@@ -31,16 +31,18 @@ export default defineConfig({
         'packages/core/src/generated/**',
         'packages/core/src/test-support/**',
       ],
-      // Ratcheted to 1-2 points BELOW achieved coverage (measured 2026-12-04: 100% statements,
-      // lines and functions; 97.52-98.01% branches — fast-check's random inputs reach one lexer
-      // branch on some runs only), so a trivial refactor doesn't fail CI but a real
-      // regression does. Ratchet up again as coverage grows; never lower without a reason in the PR.
+      // Ratcheted to ~1 point BELOW achieved coverage (measured 2026-12-08: 100% functions, 99.55%
+      // statements, 99.75% lines, 98.72% branches = 619/627). Every reachable branch is hit by
+      // deterministic tests, so fast-check's random inputs no longer move the number between runs.
+      // The 8 uncovered branches are defensive fallbacks (printer.ts's `flags[t.start] ?? 0` is
+      // unreachable; the rest are parser/format guards). A trivial refactor shouldn't fail CI but a
+      // real regression does. Ratchet up again as coverage grows; never lower without a reason in the PR.
       // Note: core has only ~16 functions, so functions: 98 in practice means every function is hit.
       thresholds: {
         statements: 98,
         lines: 98,
         functions: 98,
-        branches: 96,
+        branches: 97.5,
       },
     },
   },
