@@ -197,6 +197,65 @@ describe('lexer / tokenize', () => {
     // run only by `npm run test:perf` (no coverage) — see that file for why.
   });
 
+  // Each case pins a lexer branch that, before these tests, only fast-check's random inputs
+  // reached, so core's branch coverage no longer depends on the random seed.
+  describe('rare branches (deterministic coverage)', () => {
+    const pairs = (input: string): [TokenType, string][] =>
+      tokenize(input).map((t) => [t.type, t.value]);
+
+    it('"$" followed by a character a placeholder cannot hold is a lone UNKNOWN', () => {
+      expect(pairs('$a b$')).toEqual([
+        ['UNKNOWN', '$'],
+        ['WORD', 'a'],
+        ['WHITESPACE', ' '],
+        ['WORD', 'b'],
+        ['UNKNOWN', '$'],
+      ]);
+    });
+
+    it('"$" with no closing "$" is a lone UNKNOWN', () => {
+      expect(pairs('x=$abc')).toEqual([
+        ['WORD', 'x'],
+        ['OPERATOR', '='],
+        ['UNKNOWN', '$'],
+        ['WORD', 'abc'],
+      ]);
+    });
+
+    it('a time modifier without a snap; an "@" with no unit after it is left out of it', () => {
+      expect(pairs('earliest=-24h')).toEqual([['TIME_MODIFIER', 'earliest=-24h']]);
+      expect(pairs('earliest=-1d@')).toEqual([
+        ['TIME_MODIFIER', 'earliest=-1d'],
+        ['UNKNOWN', '@'],
+      ]);
+    });
+
+    it('a bare CR (no LF after it) is its own NEWLINE token', () => {
+      expect(pairs('a\rb')).toEqual([
+        ['WORD', 'a'],
+        ['NEWLINE', '\r'],
+        ['WORD', 'b'],
+      ]);
+    });
+
+    it('a backslash as the last character stays in the unclosed span it ends', () => {
+      expect(pairs('"abc\\')).toEqual([['STRING', '"abc\\']]);
+      expect(pairs("'abc\\")).toEqual([['QUOTED_FIELD', "'abc\\"]]);
+      expect(pairs('`m("a\\')).toEqual([['MACRO', '`m("a\\']]);
+    });
+
+    it('an unclosed macro runs to the end of input', () => {
+      expect(pairs('`abc | stats')).toEqual([['MACRO', '`abc | stats']]);
+    });
+
+    it('"!" not followed by "=" is UNKNOWN', () => {
+      expect(pairs('!a')).toEqual([
+        ['UNKNOWN', '!'],
+        ['WORD', 'a'],
+      ]);
+    });
+  });
+
   describe('property-based invariants (fast-check, FUZZ_RUNS=' + runs + ')', () => {
     it('never throws on arbitrary strings', () => {
       fc.assert(
