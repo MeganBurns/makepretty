@@ -1,0 +1,3 @@
+index=dns
+| stats latest(_time) as last_seen by query
+| outputlookup append=true seen_domains.csv

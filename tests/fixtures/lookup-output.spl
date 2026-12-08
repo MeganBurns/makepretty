@@ -1,0 +1,1 @@
+index=web | lookup geo_by_ip ip as clientip OUTPUT city, country | lookup asset_owner host OUTPUTNEW owner as asset_owner

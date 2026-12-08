@@ -1,0 +1,3 @@
+index=web
+| stats count by host
+| sort -count

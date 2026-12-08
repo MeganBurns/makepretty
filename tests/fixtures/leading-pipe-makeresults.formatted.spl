@@ -1,0 +1,3 @@
+| makeresults count=5
+| streamstats count as n
+| eval odd=n%2

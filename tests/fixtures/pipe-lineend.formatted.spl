@@ -1,0 +1,4 @@
+index=web |
+stats count by host |
+sort -count |
+head 5

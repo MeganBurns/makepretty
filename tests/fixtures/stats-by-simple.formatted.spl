@@ -1,0 +1,2 @@
+index=web
+| stats count, dc(clientip) as visitors by host

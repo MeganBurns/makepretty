@@ -1,0 +1,1 @@
+index=web sourcetype=access_combined | stats count as requests, dc(clientip) as unique_clients, avg(response_ms) as avg_ms, max(response_ms) as max_ms by host, uri_path

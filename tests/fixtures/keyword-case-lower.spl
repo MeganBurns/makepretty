@@ -1,0 +1,1 @@
+index=web | STATS count AS hits BY host | chart count OVER host BY status

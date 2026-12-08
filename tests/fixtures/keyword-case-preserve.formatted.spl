@@ -1,0 +1,3 @@
+index=web
+| stats count BY host
+| stats sum(count) As total by host

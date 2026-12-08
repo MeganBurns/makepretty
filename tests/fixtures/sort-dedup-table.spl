@@ -1,0 +1,1 @@
+index=web | dedup clientip sortby -_time | sort - count, +host | table _time, clientip, host | fields - _raw

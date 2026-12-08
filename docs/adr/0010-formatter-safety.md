@@ -64,3 +64,16 @@ comments don't feed any decision. So `format(format(x)) === format(x)`.
   `format.perf.test.ts` (in `npm run test:perf`) uses the shared harness's limits, measured more
   cheaply than the lexer's and parser's: the fastest 1 MB run must be under 1,000 ms, and the ratio of
   1 MB to 250 KB must be below 8.
+
+## Amendment (2026-12-08, step 2.3 fixtures)
+
+- **Comment macros.** For layout only, a MACRO that starts exactly with `` `comment( `` (case-sensitive)
+  counts as a comment: a newline next to it is kept as a line break (FORCED), it stays on a comma's
+  line, and it doesn't push the command's first word to continuation indent. The lexer still emits
+  MACRO (it never special-cases a macro by name) and the parser still treats it as an ordinary arg, so
+  an own-line comment macro before a `|` stays with the previous command. `verify()` is unchanged: the
+  only effect is keeping an existing gap as a line break. Idempotence holds because the decision still
+  depends only on tokens and on newlines next to them.
+- **STYLE_VERSION policy.** `STYLE_VERSION` stays 1 until the first public release with the Format
+  button. Until then no user has seen formatter output, so layout fixes need no bump. From that
+  release on, any change to existing output bumps it (CLAUDE.md §5).

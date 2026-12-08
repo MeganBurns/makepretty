@@ -1,0 +1,4 @@
+index=web
+  status=500
+| stats count by host
+| sort -count

@@ -1,0 +1,3 @@
+index=web status>=500 ```server errors only```
+| stats count by host ```per host```
+| sort -count

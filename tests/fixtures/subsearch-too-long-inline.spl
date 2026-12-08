@@ -1,0 +1,1 @@
+index=auth | search [search index=threat_intel sourcetype=ioc_feed confidence>=80 earliest=-30d@d threat_type=credential_theft]

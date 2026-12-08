@@ -1,0 +1,2 @@
+index=app error and timeout
+| table _time host message

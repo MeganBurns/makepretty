@@ -1,0 +1,2 @@
+index=app "failed to open \"config.yml\"" OR "disk | full [x]"
+| head 20

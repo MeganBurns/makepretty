@@ -1,0 +1,2 @@
+index=web
+| chart count over host by status

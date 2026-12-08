@@ -1,0 +1,3 @@
+index=web
+| eval is_error=if(status>=500, 1, 0)
+| stats sum(is_error) as errors by host

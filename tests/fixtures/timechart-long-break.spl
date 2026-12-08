@@ -1,0 +1,1 @@
+index=app sourcetype=app_metrics | timechart span=5m avg(cpu_pct) as cpu, avg(mem_pct) as mem, max(disk_io_wait_ms) as io_wait, p95(latency_ms) as p95_latency by service

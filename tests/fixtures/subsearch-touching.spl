@@ -1,0 +1,1 @@
+index=auth | search user=[| inputlookup vips.csv | return 1 user]

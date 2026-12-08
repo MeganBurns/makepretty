@@ -1,7 +1,8 @@
 # Style guide
 
-How makepretty lays out queries (style version 1). Any change that alters output for existing fixtures
-bumps `STYLE_VERSION` and gets a CHANGELOG entry. The implementation is `packages/core/src/printer.ts`.
+How makepretty lays out queries (style version 1). `STYLE_VERSION` stays 1 until the first public
+release with the Format button; from then on, any change to existing output bumps it and gets a
+CHANGELOG entry. The implementation is `packages/core/src/printer.ts`.
 The safety rules it works within are in `docs/adr/0010-formatter-safety.md`.
 
 ## The one rule behind all the others
@@ -55,23 +56,30 @@ command's level + 1.
   brackets (`[search index=b]`), if it fits within `printWidth`.
 - **Block:** otherwise, the subsearch is printed as a bracket-led block.
   - `[ command` opens on a new line, one level deeper than the enclosing command.
-  - Its later commands line up under the `[` as `| …` (or end with ` |` under `lineEnd`).
+  - Its later commands are one level deeper than the enclosing command, as `| …` (or end with ` |`
+    under `lineEnd`), so they line up under the `[`, even when the `[` touches the previous token.
+  - If its first command has a leading pipe, the block opens as `[ | cmd …`.
   - ` ]` closes the last line.
   - A subsearch always becomes a block if it has more than one command, contains a kept comment line
     break, or contains a block.
 - If the `[` touched the previous token in the input (`x=[…]`), it stays touching and the block
-  starts where the `[` is.
+  starts where the `[` is: `user=[ | inputlookup vips.csv`. Later commands are still one level deeper
+  than the enclosing command, not at the `[`'s column.
 - After a block, the rest of the command continues on a new line at the command's level + 1, if
   there was a gap after the `]`.
 
 ## Comments
 
-- A newline next to a comment (```` ``` … ``` ```` or `` `comment(…)` ``) is kept as a line break.
-  A comment that was on its own line stays on its own line, and a comment at the end of a line stays
-  there.
+- A newline next to a comment (```` ``` … ``` ````, or a macro that starts exactly with
+  `` `comment( ``, case-sensitive) is kept as a line break. A comment that was on its own line stays on
+  its own line, and a comment at the end of a line stays there. A comment that opens a command (before
+  its first word) doesn't push that word to continuation indent.
 - A comment on its own line before a pipe belongs to the next command and is printed at that
   command's level. Under `lineEnd` the pipe comes after such a comment (``` ```group them``` | ```),
   because tokens are never reordered.
+- Known limitation: a `` `comment(…)` `` macro on its own line before a pipe stays with the *previous*
+  command (it's a macro, not trivia, to the parser), so it's printed at that command's continuation
+  indent rather than at the next command's level.
 
 ## Keyword case
 

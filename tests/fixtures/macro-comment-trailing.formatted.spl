@@ -1,0 +1,2 @@
+index=web status=404 `comment("only 404s")`
+| stats count by host

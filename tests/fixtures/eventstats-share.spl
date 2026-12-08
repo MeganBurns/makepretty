@@ -1,0 +1,1 @@
+index=sales | eventstats sum(amount) as total by region | eval share=round(amount/total*100,1)

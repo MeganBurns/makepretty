@@ -1,0 +1,2 @@
+index=web sourcetype=access_combined (status=500 OR status=503) NOT host=host-01
+| stats count by status

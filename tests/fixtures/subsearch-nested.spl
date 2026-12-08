@@ -1,0 +1,1 @@
+index=a | append [search index=b | join id [search index=c | where ok=1 | fields id]] | stats count by id

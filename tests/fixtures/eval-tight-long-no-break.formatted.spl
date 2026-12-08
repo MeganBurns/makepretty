@@ -1,0 +1,2 @@
+index=app
+| eval msg=mvjoin(mvappend(src_host,dest_host,app_name,process_name,parent_process_name,user_name,session_id),";")

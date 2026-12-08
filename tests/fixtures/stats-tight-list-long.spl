@@ -1,0 +1,1 @@
+index=fw | stats count,dc(src_ip),dc(dest_ip),dc(dest_port),values(action),values(app),values(user),values(signature),min(_time),max(_time) by src_zone

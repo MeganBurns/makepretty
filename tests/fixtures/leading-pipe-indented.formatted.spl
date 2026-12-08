@@ -1,0 +1,2 @@
+| rest /services/server/info
+| table serverName version

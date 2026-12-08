@@ -1,0 +1,2 @@
+`comment("Find hosts with many 404s")`
+index=web status=404 | stats count by host | where count>100

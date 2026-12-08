@@ -1,0 +1,4 @@
+index=net action=blocked
+    `comment("skip scanners")`
+    NOT src_ip=192.0.2.10
+| stats count

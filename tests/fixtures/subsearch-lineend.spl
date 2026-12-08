@@ -1,0 +1,1 @@
+index=a [search index=b | fields x] | stats count

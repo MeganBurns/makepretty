@@ -1,0 +1,1 @@
+index=dns | eval qlen=len(query) | where qlen>60 | stats count, avg(qlen) as avg_len, dc(query) as uniq by src_ip | where uniq>50 | sort - uniq

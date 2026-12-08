@@ -1,0 +1,1 @@
+index=docs report by owner | search over limit | eval label="x" | where owner!="by" | stats count by owner

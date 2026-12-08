@@ -1,0 +1,5 @@
+index=web
+| sort 0 -_time
+| head 1000
+| tail 10
+| reverse

@@ -1,0 +1,1 @@
+index=web | timechart span=15m count by status limit=10 useother=false

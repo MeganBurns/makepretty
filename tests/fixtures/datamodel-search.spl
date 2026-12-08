@@ -1,0 +1,1 @@
+| datamodel Network_Traffic All_Traffic search | search All_Traffic.dest_port=445 | stats count by All_Traffic.src

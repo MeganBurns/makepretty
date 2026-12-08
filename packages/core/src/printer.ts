@@ -151,7 +151,7 @@ class Printer {
         if (!structural) sep = gap;
         else sep = prevSig.type !== 'LBRACKET' && t.type !== 'RBRACKET'; // around a pipe: one space
         if (sep) f |= SEP;
-        if (newline && !structural && (prevSig.type === 'COMMENT' || t.type === 'COMMENT')) {
+        if (newline && !structural && (isCommentLike(prevSig) || isCommentLike(t))) {
           f |= FORCED;
         }
       }
@@ -250,7 +250,9 @@ class Printer {
     const p = this.pending;
     this.pending = null;
     const forceLevel = this.startLevel ?? level;
-    this.startLevel = null;
+    // A comment macro before the command's first real token (`comment("…")` on its own line) is an
+    // arg, not leading trivia: keep the start level for the token after it.
+    if (!isCommentLike(t)) this.startLevel = null;
     if (this.prev !== null) {
       const gap = this.flag(t, GAP);
       if (p !== null && p.kind === 'break') this.newline(p.level);
@@ -318,7 +320,7 @@ class Printer {
     let afterComma = false;
     let inBy = false;
     sig.forEach((node, k) => {
-      if (isToken(node) && node.type === 'COMMENT') {
+      if (isToken(node) && isCommentLike(node)) {
         // A comment right after a comma stays on the comma's line.
         this.emit(node, ctx.forceLevel);
         return;
@@ -368,7 +370,7 @@ class Printer {
     for (const node of nodes) {
       if (isToken(node)) {
         if (!isSignificant(node)) continue;
-        if (node.type === 'COMMENT') {
+        if (isCommentLike(node)) {
           this.emit(node, ctx.forceLevel);
           continue;
         }
@@ -499,6 +501,14 @@ class Acc {
 
 function isSignificant(t: Token): boolean {
   return t.type !== 'WHITESPACE' && t.type !== 'NEWLINE';
+}
+
+/**
+ * A ``` comment, or a `comment(...)` macro (exact, case-sensitive prefix). The lexer keeps the macro a
+ * MACRO (it never special-cases macros by name); only layout treats it as a comment.
+ */
+function isCommentLike(t: Token): boolean {
+  return t.type === 'COMMENT' || (t.type === 'MACRO' && t.value.startsWith('`comment('));
 }
 
 function isOperator(n: Node | undefined): boolean {

@@ -1,0 +1,3 @@
+| makeresults
+| eval tier=case(score>=90, "gold", score>=70, "silver", score>=50, "bronze", true(), "none"),
+	score_pct=score/100

@@ -1,0 +1,3 @@
+index=web
+```drop health checks```
+| search NOT uri_path="/health" | stats count by host

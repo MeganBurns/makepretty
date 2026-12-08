@@ -1,0 +1,2 @@
+index=web
+| where (status>=500 AND status<600 AND uri_path!="/health" AND method="POST") OR (status=429 AND like(user_agent, "%crawler%"))

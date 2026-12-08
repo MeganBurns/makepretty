@@ -1,0 +1,3 @@
+| inputlookup allowed_domains.csv
+| search NOT domain="*.example.org"
+| fields domain

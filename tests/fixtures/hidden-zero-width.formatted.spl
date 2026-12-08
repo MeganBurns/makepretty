@@ -1,0 +1,2 @@
+index=web user=adm​in
+| stats count by user

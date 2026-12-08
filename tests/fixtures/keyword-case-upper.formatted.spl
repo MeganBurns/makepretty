@@ -1,0 +1,5 @@
+index=web
+| stats count AS hits BY host
+| rename host AS server
+| lookup owners server OUTPUT owner AS team
+| timechart span=1h count BY server

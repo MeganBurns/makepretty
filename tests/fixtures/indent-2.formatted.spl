@@ -1,0 +1,8 @@
+index=auth
+  [ search index=hr status=terminated
+  | fields user ]
+| stats count as attempts,
+  dc(src_ip) as sources,
+  values(app) as apps,
+  latest(_time) as last_seen
+  by user

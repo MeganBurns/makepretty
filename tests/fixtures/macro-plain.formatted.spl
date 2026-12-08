@@ -1,0 +1,3 @@
+`web_index` sourcetype=access_combined
+| `filter_noise`
+| stats count by host

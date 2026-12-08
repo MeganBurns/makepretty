@@ -1,0 +1,1 @@
+index=auth | eval user=coalesce(user, src_user, "unknown"), src=coalesce(src_ip, src)

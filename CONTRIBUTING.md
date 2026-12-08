@@ -15,12 +15,13 @@ every new package is supply-chain risk, and new runtime dependencies need an ADR
 
 ## Add a test query (fixture)
 
-> **Not live yet:** `tests/fixtures/` and the test runner that checks each pair arrive with the parser/printer
-> (Phase 2). Until then nothing reads these files, but well-anonymised real queries are still welcome.
+1. **Anonymise it:** replace hostnames, IPs, usernames, index names and anything internal.
+2. Add `tests/fixtures/NAME.spl` (input) and `tests/fixtures/NAME.formatted.spl` (expected output). Write the
+   expected output **by hand** from [docs/style-guide.md](docs/style-guide.md); never by running the formatter.
+3. Run `npx vitest run packages/core/src/fixtures.test.ts`.
+4. Every formatter bug fix needs a fixture that reproduces it.
 
-1. Add `tests/fixtures/NAME.spl` (input) and `tests/fixtures/NAME.formatted.spl` (expected output).
-2. **Anonymise it:** replace hostnames, IPs, usernames, index names and anything internal.
-3. Every formatter bug fix needs a fixture that reproduces it.
+Options, refused queries and newline rules: [tests/fixtures/README.md](tests/fixtures/README.md).
 
 ## Add a command to the dictionary
 

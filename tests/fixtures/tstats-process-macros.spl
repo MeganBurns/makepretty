@@ -1,0 +1,1 @@
+| tstats `summaries_only` count min(_time) as firstTime max(_time) as lastTime from datamodel=Endpoint.Processes where Processes.process_name=powershell.exe Processes.process="*-enc*" by Processes.dest Processes.user Processes.process | `drop_dm_object_name(Processes)` | `ctime(firstTime)`

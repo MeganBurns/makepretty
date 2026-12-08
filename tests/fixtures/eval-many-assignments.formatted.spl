@@ -1,0 +1,5 @@
+| makeresults
+| eval a_long_field_name=1,
+    another_long_field_name="two",
+    third_field_name=3.5,
+    fourth_field_name=lower("FOUR")

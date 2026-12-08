@@ -1,0 +1,1 @@
+`security_index` `get_user_info(user, "full")` |`drop_dm_object_name("Authentication")`| table user

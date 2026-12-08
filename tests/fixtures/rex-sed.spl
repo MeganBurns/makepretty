@@ -1,0 +1,1 @@
+index=app | rex field=message mode=sed "s/password=\S+/password=****/g" | table _time message

@@ -1,0 +1,5 @@
+index=net
+  sourcetype=firewall
+  action=blocked
+  dest_port IN (22, 23, 3389)
+| stats count by src_ip
