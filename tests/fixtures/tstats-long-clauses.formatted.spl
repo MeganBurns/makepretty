@@ -1,0 +1,6 @@
+| tstats summariesonly=true allow_old_summaries=true count,
+    dc(All_Traffic.dest_port) as port_count,
+    values(All_Traffic.action) as actions
+    from datamodel=Network_Traffic.All_Traffic
+    where All_Traffic.dest_ip=10.0.0.0/8
+    by All_Traffic.src_ip, All_Traffic.dest_ip span=1h

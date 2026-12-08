@@ -47,8 +47,8 @@ An unknown or invalid value falls back to its default.
 ## Indentation
 
 The top-level pipeline is at level 0. Each level is one `indent` unit (a tab counts as 4 columns when
-measuring line width). Continuation lines of a command (broken lists, a kept line break) are at the
-command's level + 1.
+measuring line width). Continuation lines of a command (broken lists, clause breaks, a kept line
+break) are at the command's level + 1.
 
 ## Subsearches
 
@@ -105,12 +105,29 @@ Rules:
 
 - **Top-level commas:** a break after every comma that had a gap after it. Continuation lines are at
   the command's level + 1.
-- **by/over (stats family):** a break before a top-level `by`/`over` that had a gap before it. The
-  `by` clause then stays on one line.
+- **Clauses:** a break before `by`/`over` (and `from`/`where`), see "Long commands: clause breaks".
+  Commas after the first clause don't break, so the clause stays on one line.
 - **Calls:** a call that would still run past `printWidth` is broken after its commas that had a gap,
   one level deeper than the line it starts on (and at least two levels deeper than the command).
   `case()` breaks after every second comma, so each condition stays with its value.
 - No gap, no break. A list written without spaces stays on one line, however long.
+
+## Long commands: clause breaks
+
+Applies when `breakLongLists` is on and a command's single-line form, plus its indent, is longer than
+`printWidth`. Unlike long lists, it applies to every command except `search`, `where`, `eval` and
+`fieldformat`, where these words may be search terms or field names.
+
+- A break before each top-level `where`, `by` and `over` that had a gap before it, and in `tstats` also
+  before `from`. Continuation lines are at the command's level + 1.
+- Top-level only: never inside parentheses, a call or a subsearch.
+- Not next to an operator: `by=1` and `from=x` are fields.
+- No gap, no break: `count(x)where …` stays as it is.
+- Each clause stays on one line. In the eval and stats families, commas before the first clause still
+  break as a long list (see above); commas after it don't.
+- A command that fits within `printWidth` is never broken, and nothing inside an inline subsearch is.
+
+So `| where …` as a command never breaks, while a `where` clause inside `tstats` or `timechart` does.
 
 ## Strings, regexes, comments, macros and `$tokens$`
 
@@ -119,9 +136,10 @@ the case of `by`/`as`/`over`/`where` (see "Keyword case").
 
 ## Line width
 
-`printWidth` decides only two things: whether a single-command subsearch fits inline, and whether a
-long list or call breaks. Nothing else wraps, so a line can still run past `printWidth` (a long
-search, or a list with no gaps).
+`printWidth` decides only three things: whether a single-command subsearch fits inline, whether a
+long list or call breaks, and whether a long command breaks before its clauses. Nothing else wraps,
+so a line can still run past `printWidth` (a long search, a long `where` command, or a list with no
+gaps).
 
 ## Minify
 
@@ -205,7 +223,20 @@ index=main
 | rename host AS server
 ```
 
-**5. Comments**, `lineStart` and `lineEnd`
+**5. Long tstats.** Commas break first, then each clause starts its own line.
+
+```
+| tstats summariesonly=true count, dc(All_Traffic.dest_port) as port_count from datamodel=Network_Traffic.All_Traffic where All_Traffic.action=blocked by All_Traffic.src_ip, All_Traffic.dest_ip
+```
+```
+| tstats summariesonly=true count,
+    dc(All_Traffic.dest_port) as port_count
+    from datamodel=Network_Traffic.All_Traffic
+    where All_Traffic.action=blocked
+    by All_Traffic.src_ip, All_Traffic.dest_ip
+```
+
+**6. Comments**, `lineStart` and `lineEnd`
 
 ````
 ```Failed logins per user, last 24h```

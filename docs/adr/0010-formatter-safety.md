@@ -77,3 +77,19 @@ comments don't feed any decision. So `format(format(x)) === format(x)`.
 - **STYLE_VERSION policy.** `STYLE_VERSION` stays 1 until the first public release with the Format
   button. Until then no user has seen formatter output, so layout fixes need no bump. From that
   release on, any change to existing output bumps it (CLAUDE.md §5).
+
+## Amendment (2026-12-08, clause breaks)
+
+- **Rule.** With `breakLongLists` on, a command whose single-line form (plus indent) is longer than
+  `printWidth` breaks before each top-level `where`/`by`/`over` KEYWORD that had a gap before it, and in
+  `tstats` also before `from`. Continuation lines are at the command's level + 1. Not applied in `search`,
+  `where`, `eval` or `fieldformat` (the same set that is never re-cased), where these words can be search
+  terms or field names, nor next to an operator (`by=1`). Layout rules: `docs/style-guide.md`.
+- **`from` stays a WORD** (ADR 0005). The printer matches it by value, case-insensitively, and only in
+  `tstats`, the one dictionary command with a `from datamodel=…` clause. The lexer is unchanged.
+- **Safety.** A clause break only re-kinds an existing gap as a line break, so `verify()` is unchanged.
+  Idempotence holds: the decision depends only on the token, its neighbours, gap presence and the
+  command's flat width, all of which a second pass sees unchanged.
+- **No STYLE_VERSION bump.** Pre-launch policy above. This changes the expected output of two existing
+  fixtures (`tstats-summariesonly`, `tstats-process-macros`).
+- Base-search filling (wrapping a long first search command) is out of scope.

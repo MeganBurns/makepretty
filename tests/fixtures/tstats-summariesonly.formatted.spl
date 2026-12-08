@@ -1,3 +1,5 @@
-| tstats summariesonly=true count from datamodel=Authentication where Authentication.action=failure
+| tstats summariesonly=true count
+    from datamodel=Authentication
+    where Authentication.action=failure
     by Authentication.user, Authentication.src
 | rename Authentication.* as *

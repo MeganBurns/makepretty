@@ -1,0 +1,1 @@
+index=web sourcetype=access_combined | timechart span=15m limit=0 count as requests, avg(response_ms) as avg_response_ms by host where max in top5

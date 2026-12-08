@@ -1,0 +1,1 @@
+| tstats count from datamodel=Authentication.Authentication where Authentication.action=failure Authentication.app=sshd by Authentication.src | where count > 20 AND like(Authentication.src, "10.%") AND NOT cidrmatch("10.255.0.0/16", Authentication.src)
