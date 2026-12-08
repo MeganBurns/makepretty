@@ -43,6 +43,7 @@
     "eslint-plugin-no-unsanitized": "4.1.5",
     "fast-check": "4.11.0",
     "lockfile-lint": "5.1.1",
+    "lz-string": "1.5.0",
     "prettier": "3.10.1",
     "size-limit": "14.3.0",
     "typescript": "6.0.3",

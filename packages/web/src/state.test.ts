@@ -60,4 +60,57 @@ describe('createStore', () => {
     store.setSettings({ pipePosition: 'lineEnd' });
     expect(store.getState().settings.pipePosition).toBe('lineEnd');
   });
+
+  it('applies share-link settings for this page only, until the user saves', () => {
+    const storage = memory(JSON.stringify({ v: 1, indent: 2 }));
+    const store = createStore({ getText: () => '', storage });
+    const before = storage.data.get(SETTINGS_KEY);
+    const listener = vi.fn();
+    store.subscribe(listener);
+
+    store.useLinkSettings({ keywordCase: 'upper', indent: 'tab' });
+    expect(store.getState()).toMatchObject({
+      linkSettings: true,
+      settings: { indent: 'tab', keywordCase: 'upper' },
+    });
+    expect(storage.data.get(SETTINGS_KEY)).toBe(before);
+    expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ linkSettings: true }));
+
+    // A second link applies on top of the saved settings, not the first link's.
+    store.useLinkSettings({ pipePosition: 'lineEnd' });
+    expect(store.getState().settings).toMatchObject({
+      indent: 2,
+      keywordCase: 'preserve',
+      pipePosition: 'lineEnd',
+    });
+
+    // A link without options goes back to the saved settings.
+    store.useLinkSettings({});
+    expect(store.getState()).toMatchObject({
+      linkSettings: false,
+      settings: { indent: 2, pipePosition: 'lineStart' },
+    });
+    expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ linkSettings: false }));
+    const calls = listener.mock.calls.length;
+    store.useLinkSettings({});
+    expect(listener).toHaveBeenCalledTimes(calls); // nothing to undo: no notification
+
+    // Saving keeps what is shown, and ends link mode.
+    store.useLinkSettings({ keywordCase: 'lower' });
+    store.setSettings(store.getState().settings);
+    expect(store.getState().linkSettings).toBe(false);
+    expect(JSON.parse(storage.data.get(SETTINGS_KEY)!)).toMatchObject({
+      indent: 2,
+      keywordCase: 'lower',
+    });
+    store.useLinkSettings({ indent: 4 });
+    store.useLinkSettings({});
+    expect(store.getState().settings.keywordCase).toBe('lower');
+  });
+
+  it('validates share-link settings like any patch', () => {
+    const store = createStore({ getText: () => '', storage: null });
+    store.useLinkSettings({ indent: 9 as never, printWidth: 5000 });
+    expect(store.getState().settings).toMatchObject({ indent: 4, printWidth: 1000 });
+  });
 });

@@ -15,7 +15,10 @@ export function setupSettingsDrawer(store: Store, opener: HTMLElement | null): v
   const breakLongLists = dialog.querySelector<HTMLInputElement>('#opt-breakLongLists');
   const printWidth = dialog.querySelector<HTMLInputElement>('#opt-printWidth');
 
-  const render = (s: Settings): void => {
+  const linkNote = dialog.querySelector<HTMLElement>('#link-settings-note');
+
+  const render = (s: Settings, fromLink: boolean): void => {
+    if (linkNote) linkNote.hidden = !fromLink;
     for (const r of indent) r.checked = r.value === String(s.indent);
     for (const r of pipePosition) r.checked = r.value === s.pipePosition;
     if (keywordCase) keywordCase.value = s.keywordCase;
@@ -44,13 +47,19 @@ export function setupSettingsDrawer(store: Store, opener: HTMLElement | null): v
     const n = printWidth.valueAsNumber;
     // Invalid or empty input: keep the current value; the store clamps out-of-range numbers.
     if (Number.isFinite(n)) store.setSettings({ printWidth: n });
-    render(store.getState().settings);
+    render(store.getState().settings, store.getState().linkSettings);
   });
   dialog.querySelector('#settings-reset')?.addEventListener('click', () => store.resetSettings());
+  // Settings from a share link apply to this page only until the user keeps them.
+  dialog.querySelector('#link-settings-save')?.addEventListener('click', () => {
+    store.setSettings(store.getState().settings);
+    // The note (and this button) are now hidden: keep focus inside the dialog.
+    dialog.querySelector<HTMLElement>('[data-close]')?.focus();
+  });
   dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => opener?.focus());
 
-  store.subscribe((state) => render(state.settings));
-  render(store.getState().settings);
+  store.subscribe((state) => render(state.settings, state.linkSettings));
+  render(store.getState().settings, store.getState().linkSettings);
   opener?.addEventListener('click', () => dialog.showModal());
 }

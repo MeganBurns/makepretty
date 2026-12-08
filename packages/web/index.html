@@ -32,20 +32,21 @@
         <button type="button" id="btn-copy-as" class="btn" popovertarget="copy-menu">
           Copy as…
         </button>
+        <button
+          type="button"
+          id="btn-share"
+          class="btn"
+          aria-controls="share-menu"
+          aria-expanded="false"
+          title="Copy a link that opens this search"
+        >
+          Share
+        </button>
         <button type="button" id="btn-minify" class="btn" title="Put the whole search on one line">
           Minify
         </button>
         <button type="button" id="btn-examples" class="btn" popovertarget="examples-menu">
           Examples
-        </button>
-        <button
-          type="button"
-          id="btn-share"
-          class="btn"
-          disabled
-          title="Share links are coming in the next release"
-        >
-          Share
         </button>
         <button type="button" id="btn-settings" class="btn" aria-haspopup="dialog">Settings</button>
         <button
@@ -80,12 +81,33 @@
         </li>
       </ul>
     </div>
+    <div
+      id="share-menu"
+      class="popover popover-share"
+      popover
+      aria-labelledby="share-title"
+      aria-describedby="share-result"
+    >
+      <p id="share-title" class="popover-title">Share link</p>
+      <p id="share-result" class="share-result"></p>
+      <label class="share-option"
+        ><input type="checkbox" id="share-redact" /> Redact before sharing (IP addresses and long
+        quoted text)</label
+      >
+      <ul id="share-changes" class="share-changes" aria-label="What was redacted" hidden></ul>
+      <p id="share-more" class="share-note" hidden></p>
+      <p id="share-long" class="share-note share-warning" hidden></p>
+    </div>
     <main>
       <div id="editor" class="editor-box" role="region" aria-label="SPL editor"></div>
       <div class="status-bar">
         <p id="status" class="status-text" role="status"></p>
         <button type="button" id="status-where" class="btn btn-small" hidden>Show where</button>
         <button type="button" id="status-dismiss" class="btn btn-small" hidden>Dismiss</button>
+      </div>
+      <div id="link-banner" class="banner" role="alert" hidden>
+        <p id="link-banner-text" class="banner-text"></p>
+        <button type="button" id="link-banner-dismiss" class="btn btn-small">Dismiss</button>
       </div>
       <p id="editor-help" class="sr-only">
         Tab inserts indentation. To move focus out of the editor with the keyboard, press Escape,
@@ -100,6 +122,15 @@
       <p class="dialog-note">
         Settings are saved in this browser only. They apply the next time you press Format.
       </p>
+      <div id="link-settings-note" class="link-settings-note" hidden>
+        <p>
+          Using formatting settings from the shared link, for this page only. Changing any setting
+          saves what you see here.
+        </p>
+        <button type="button" id="link-settings-save" class="btn btn-small">
+          Save as my settings
+        </button>
+      </div>
       <fieldset>
         <legend>Indent</legend>
         <label><input type="radio" name="indent" value="2" /> 2 spaces</label>

@@ -10,8 +10,10 @@ import { browserStorage } from './settings.js';
 import { createStore } from './state.js';
 import { setupCheatSheet } from './ui/cheatsheet.js';
 import { setupCopy } from './ui/copy.js';
+import { readSharedLink, setupSharedLinks } from './ui/link.js';
 import { setupMenuPopover } from './ui/popover.js';
 import { setupSettingsDrawer } from './ui/settings-drawer.js';
+import { setupShare } from './ui/share.js';
 import { createStatus, type Status } from './ui/status.js';
 import { setupToolbar } from './ui/toolbar.js';
 
@@ -24,7 +26,11 @@ if (container) {
   const status: Status = createStatus((range) => {
     if (ref.view) revealRange(ref.view, range.from, range.to);
   });
-  const editor = mountEditor(container, EXAMPLES[0]?.text ?? '', 'editor-help', [
+  // A share link's text replaces the first example, as the editor's starting text (so undo can't
+  // bring the example back). An invalid link leaves the example and is reported below.
+  const link = readSharedLink();
+  const startText = link.kind === 'ok' ? link.text : (EXAMPLES[0]?.text ?? '');
+  const editor = mountEditor(container, startText, 'editor-help', [
     inputCap(MAX_EDITOR_CHARS, () => status.show(OVERSIZE_MESSAGE, { error: true })),
     // A message about earlier text goes stale as soon as the user edits.
     EditorView.updateListener.of((update) => {
@@ -43,6 +49,8 @@ if (container) {
   setupSettingsDrawer(store, document.getElementById('btn-settings'));
   setupToolbar({ view: editor, store, status, cheatSheet, examples: EXAMPLES });
   setupCopy(editor, status);
+  setupShare(editor, store, status);
+  setupSharedLinks(link, { view: editor, store, status });
   const copyMenu = document.getElementById('copy-menu');
   if (copyMenu) setupMenuPopover(copyMenu, document.getElementById('btn-copy-as'));
 }
