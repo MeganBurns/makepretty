@@ -48,16 +48,17 @@ export default defineConfig({
           functions: 98,
           branches: 97.5,
         },
-        // ~2 points below achieved (measured 2026-12-08: 46% statements, 47.67% lines, 37.77%
-        // functions, 49.78% branches). The pure modules (copy formats, palette, settings, state,
-        // shortcuts, cursor, highlighting) are unit-tested in Node; the rest is DOM wiring (ui/*,
-        // editor mounting) that Vitest has no DOM for and the Playwright suite covers instead.
-        // Ratchet up as DOM-free logic moves out of the wiring; never lower without a reason.
+        // ~2 points below achieved (measured 2026-12-08 after share links: 67.71% statements,
+        // 68.32% lines, 50.35% functions, 71.08% branches; was 46/47.67/37.77/49.78). The pure modules
+        // (copy formats, palette, settings, state, shortcuts, cursor, highlighting, share/lz/redact)
+        // are unit-tested in Node; the rest is DOM wiring (ui/*, editor mounting) that Vitest has no
+        // DOM for and the Playwright suite covers instead. Ratchet up as DOM-free logic moves out of
+        // the wiring; never lower without a reason.
         'packages/web/src/**/*.ts': {
-          statements: 44,
-          lines: 45,
-          functions: 35,
-          branches: 47,
+          statements: 65,
+          lines: 66,
+          functions: 48,
+          branches: 69,
         },
       },
     },

@@ -5,6 +5,7 @@ import {
   defaultSettings,
   loadSettings,
   parseSettings,
+  pickOptions,
   saveSettings,
   serializeSettings,
   SETTINGS_KEY,
@@ -157,5 +158,40 @@ describe('loadSettings / saveSettings', () => {
       if (desc) Object.defineProperty(globalThis, 'localStorage', desc);
       else delete (globalThis as { localStorage?: unknown }).localStorage;
     }
+  });
+});
+
+describe('pickOptions', () => {
+  it('keeps exactly the valid known keys, as a fresh plain object', () => {
+    const input = JSON.parse(
+      '{"__proto__":{"indent":"tab"},"constructor":{"prototype":{"x":1}},"indent":"tab","printWidth":80,"keywordCase":"upper","pipePosition":"middle","breakLongLists":false,"extra":true}',
+    ) as unknown;
+    const picked = pickOptions(input);
+    expect(picked).toEqual({
+      indent: 'tab',
+      printWidth: 80,
+      keywordCase: 'upper',
+      breakLongLists: false,
+    });
+    expect(Object.getPrototypeOf(picked)).toBe(Object.prototype);
+    expect(picked).not.toBe(input);
+  });
+
+  it('drops values that settings would only clamp or replace', () => {
+    expect(pickOptions({ printWidth: 5 })).toEqual({});
+    expect(pickOptions({ printWidth: 80.5 })).toEqual({});
+    expect(pickOptions({ printWidth: Number.NaN })).toEqual({});
+    expect(pickOptions({ printWidth: '80' })).toEqual({});
+    expect(pickOptions({ indent: 3 })).toEqual({});
+    expect(pickOptions({ breakLongLists: 1 })).toEqual({});
+  });
+
+  it('returns {} for anything that is not a plain object', () => {
+    for (const input of [null, undefined, 1, 'indent', [2], true])
+      expect(pickOptions(input)).toEqual({});
+  });
+
+  it('reads own properties only', () => {
+    expect(pickOptions(Object.create({ indent: 2 }))).toEqual({});
   });
 });

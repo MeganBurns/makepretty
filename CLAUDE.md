@@ -74,7 +74,7 @@ that adds, moves or removes a path.
 │     ├─ src/main.ts              # entry: mounts the editor and wires the static shell's toolbar/dialogs
 │     ├─ src/styles.css           # themes as CSS custom properties
 │     ├─ src/editor/              # CodeMirror StreamLanguage + themes + hidden-char marks, built on core's lexer; palette.ts = fixed copy-as-HTML theme table
-│     ├─ src/ui/                  # toolbar, menus, settings drawer, cheat sheet, status line, copy (share/export: planned, Phase 3)
+│     ├─ src/ui/                  # toolbar, menus, settings drawer, cheat sheet, status line, copy, share popover, opening share links (export: planned, Phase 5)
 │     ├─ src/copy-formats.ts      # pure copy builders: toHtml() (escape.ts + palette table), toMarkdown()
 │     ├─ src/test-support/        # test-only helpers (theme CSS parsing); not built, not in coverage
 │     ├─ src/state.ts             # single state object (text + settings)
@@ -83,7 +83,9 @@ that adds, moves or removes a path.
 │     ├─ src/cursor.ts            # keeps the cursor on the same token across Format/Minify
 │     ├─ src/examples.ts          # "Try an example" queries (our own)
 │     ├─ src/limits.ts            # editor input cap (1 MB)
-│     ├─ src/share.ts             # versioned share-link encode/decode (planned, Phase 3)
+│     ├─ src/share.ts             # versioned share-link encode/decode: size caps, version → decoder map (ADR 0012)
+│     ├─ src/lz.ts                # lz-string's URI codec, ported, with a capped decoder (decompression-bomb guard, ADR 0012)
+│     ├─ src/redact.ts            # "Redact before sharing": IPs and long literals → placeholders
 │     ├─ src/trusted-types.ts     # the one Trusted Types policy (planned, Phase 4: playbook 4.4, audit SEC-1)
 │     ├─ build/                   # Vite plugins (security policy, build info, security.txt) + security.txt template
 │     ├─ scripts/check-dist.ts    # post-build sanity check of dist
@@ -109,6 +111,7 @@ that adds, moves or removes a path.
   `core`'s lexer. Do not write a separate Lezer grammar or regex highlighter.
 - Single page. Any state lives in the `#` part of the URL. No routes, no 404-redirect hacks.
 - Allowed runtime deps: `@codemirror/*`, `lz-string`. Adding any other runtime dependency requires a written justification in the PR and an ADR.
+  (The share-link format is lz-string's, but `web/src/lz.ts` implements it so decoding can be capped; the package is a test-only devDependency. ADR 0012.)
 - No UI framework unless the settings UI becomes complex. If so, Preact only, via an ADR.
 - No CSS framework. Plain CSS with custom properties (`--bg`, `--fg`, `--tok-command`, …).
 - System font stack only: `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`.
@@ -313,7 +316,7 @@ that skips. Before launch, configure it and restore `docs/later/ci-lighthouse.ym
 ## 9. State and share links
 
 - One state object (`text`, `settings`). The UI only reads from it, and settings save to local storage only from it.
-- Share link format: `#v1:<lz-string compressToEncodedURIComponent(JSON{t:text,o:options?})>`.
+- Share link format: `#v1:<lz-string compressToEncodedURIComponent(JSON{t:text,o:options?})>` (implemented in `web/src/lz.ts`, output identical to lz-string 1.5.0; ADR 0012).
   **Never break an old version.** New formats get `v2:` etc., and `decode()` keeps an upgrade path for every past version.
   Share-link decoding has its own fixture tests, including old-version links.
 

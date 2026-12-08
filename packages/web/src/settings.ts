@@ -1,6 +1,6 @@
 // User settings: the formatter options, validated on every load (CLAUDE.md §6: local storage is
 // untrusted input). Only settings are ever stored; query text never is (no autosave, no history).
-import { normalizeOptions, type FormatOptions } from '@makepretty/core';
+import { DEFAULT_FORMAT_OPTIONS, normalizeOptions, type FormatOptions } from '@makepretty/core';
 
 export type Settings = Readonly<FormatOptions>;
 
@@ -38,6 +38,25 @@ export function parseSettings(raw: string | null): Settings {
     return defaultSettings();
   }
   return Object.freeze(normalizeOptions(parsed));
+}
+
+const OPTION_KEYS = Object.keys(DEFAULT_FORMAT_OPTIONS) as (keyof FormatOptions)[];
+
+/**
+ * The valid options in untrusted input (a share link's `o`), as a fresh partial object. Uses the
+ * same checks as settings (core's normalizeOptions, own keys only), but strictly: a key is kept only
+ * when its value is already valid exactly as given, so an out-of-range width is dropped rather than
+ * clamped. Unknown keys, `__proto__` and `constructor` never get through. Never throws.
+ */
+export function pickOptions(input: unknown): Partial<Settings> {
+  const picked: Partial<Record<keyof FormatOptions, unknown>> = {};
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return {};
+  for (const key of OPTION_KEYS) {
+    if (!Object.hasOwn(input, key)) continue;
+    const value: unknown = (input as Record<string, unknown>)[key];
+    if (normalizeOptions({ [key]: value })[key] === value) picked[key] = value;
+  }
+  return picked as Partial<Settings>;
 }
 
 export function serializeSettings(settings: Settings): string {

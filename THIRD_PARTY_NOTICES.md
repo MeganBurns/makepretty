@@ -33,8 +33,28 @@ CodeMirror 6 and its dependencies (all MIT, all by Marijn Haverbeke and others):
 > DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-`lz-string` (MIT) will be listed here when the share-link feature adds it (CLAUDE.md §9).
+`lz-string` is not shipped as a dependency: its share-link format is ported (see below). The package
+itself (1.5.0) is a devDependency, used only by tests to prove the port's output is identical.
 
 ## Copied or adapted code
 
-None.
+### lz-string 1.5.0 → `packages/web/src/lz.ts`
+
+The compressor and decompressor for lz-string's "encoded URI component" format, ported to
+TypeScript. Changes from the original: the decoder stops once its output passes a size cap, rejects
+characters outside the alphabet and input that ends early, and uses a Map/Set instead of plain
+objects. Source: <https://github.com/pieroxy/lz-string> (the 1.5.0 package's `LICENSE` file is MIT;
+the older WTFPL header still in its `libs/lz-string.js` was superseded by that relicensing).
+
+> MIT License. Copyright (c) 2013 pieroxy.
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+> and associated documentation files (the "Software"), to deal in the Software without
+> restriction, including without limitation the rights to use, copy, modify, merge, publish,
+> distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+> Software is furnished to do so, subject to the following conditions: the above copyright notice
+> and this permission notice shall be included in all copies or substantial portions of the
+> Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+> INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE
+> AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+> DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
