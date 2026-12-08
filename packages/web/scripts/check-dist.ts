@@ -1,6 +1,7 @@
 // Post-build check of packages/web/dist (CLAUDE.md §6): every HTML file carries the exact security
-// policy and referrer <meta> tags, has no inline scripts or event-handler attributes, and only
-// references assets under the configured base path; and security.txt was generated from package.json.
+// policy and referrer <meta> tags (Trusted Types required, allowing exactly the §6 policy names), has
+// no inline scripts or event-handler attributes, and only references assets under the configured
+// base path; and security.txt was generated from package.json.
 // Also checks that core's compiled output (packages/core/dist, built by the root `tsc -b` just before
 // this runs) contains nothing from the test-only packages/core/src/test-support/ folder. That covers
 // the web bundle too: the app imports `@makepretty/core`, which resolves to packages/core/dist (only
@@ -10,7 +11,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CSP_POLICY, REFERRER_POLICY } from '../build/html-plugins.ts';
+import { CSP_POLICY, REFERRER_POLICY, trustedTypesProblems } from '../build/html-plugins.ts';
 import { SECURITY_TXT_PATH, securityTxtContent } from '../build/security-txt.ts';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
@@ -37,8 +38,11 @@ for (const file of htmlFiles) {
     (t) => attr(t, 'http-equiv')?.toLowerCase() === 'content-security-policy',
   );
   if (csp.length !== 1) fail(`expected 1 security-policy <meta>, found ${csp.length}`);
-  else if (attr(csp[0] ?? '', 'content') !== CSP_POLICY)
-    fail('security policy differs from CLAUDE.md §6');
+  else {
+    const content = attr(csp[0] ?? '', 'content') ?? '';
+    if (content !== CSP_POLICY) fail('security policy differs from CLAUDE.md §6');
+    for (const p of trustedTypesProblems(content)) fail(p);
+  }
 
   const referrer = metas.filter((t) => attr(t, 'name') === 'referrer');
   if (referrer.length !== 1 || attr(referrer[0] ?? '', 'content') !== REFERRER_POLICY)

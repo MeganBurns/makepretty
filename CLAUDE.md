@@ -77,7 +77,7 @@ that adds, moves or removes a path.
 │     ├─ src/ui/                  # toolbar, settings drawer, copy/share/export (planned, Phase 3)
 │     ├─ src/state.ts             # single state object (text + settings) (planned, Phase 3)
 │     ├─ src/share.ts             # versioned share-link encode/decode (planned, Phase 3)
-│     ├─ src/trusted-types.ts     # the one Trusted Types policy (planned, Phase 2)
+│     ├─ src/trusted-types.ts     # the one Trusted Types policy (planned, Phase 4: playbook 4.4, audit SEC-1)
 │     ├─ build/                   # Vite plugins (security policy, build info, security.txt) + security.txt template
 │     ├─ scripts/check-dist.ts    # post-build sanity check of dist
 │     ├─ vite.config.ts
@@ -85,7 +85,7 @@ that adds, moves or removes a path.
 │     └─ 404.html
 ├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt, Playwright image pin
 ├─ tests/fixtures/                # NAME.spl + hand-written NAME.formatted.spl (+ optional NAME.options.json); run by core/src/fixtures.test.ts; see its README
-├─ e2e/                           # Playwright: functional/, smoke/, a11y, shell, no-outbound specs + egress fixture
+├─ e2e/                           # Playwright: functional/, smoke/, a11y, shell, no-outbound, trusted-types specs + egress fixture
 ├─ e2e/xss/                       # XSS payload suite (planned, Phase 3)
 ├─ scripts/                       # not-configured.mjs (placeholder scripts), setup-npm.sh (CI npm install)
 ├─ docs/adr/                      # design decision records (one short file per decision)
@@ -206,10 +206,12 @@ form-action 'none'; require-trusted-types-for 'script'; trusted-types app-policy
 Plus `<meta name="referrer" content="no-referrer">`.
 - `style-src 'unsafe-inline'` is a deliberate trade-off: CodeMirror adds its styles at runtime.
 - A policy in a `<meta>` tag can't block other sites embedding ours in a frame (`frame-ancestors`), can't receive violation reports, and can't set HSTS. Accepted: no state-changing actions, no logins. Enforce HTTPS in the Pages settings.
-- **Trusted Types:** one policy only, `app-policy`, in `web/src/trusted-types.ts` (planned, Phase 2; until then the CSP requires Trusted Types but no policy is registered).
+- **Trusted Types:** one policy only, `app-policy`, in `web/src/trusted-types.ts` (lands with the service worker, playbook 4.4 / audit SEC-1; until then the CSP
+  requires Trusted Types but no policy is registered, so every HTML/script sink throws). Enforcement is proven by
+  `e2e/trusted-types.spec.ts`; the allowed names are pinned to this section by `check-dist` and `html-plugins.test.ts`.
   `createHTML` → throw. `createScript` → throw. `createScriptURL` → allow ONLY the exact service worker URL
   (base-path aware); throw for everything else. Service worker registration needs this.
-  Verify CodeMirror and vite-plugin-pwa run with no Trusted Types violations. If one doesn't, record the fix in an ADR. Never loosen the policy without an ADR.
+  CodeMirror is verified violation-free (`e2e/trusted-types.spec.ts`); verify vite-plugin-pwa in 4.4. If it doesn't, record the fix in an ADR. Never loosen the policy without an ADR.
 - No inline scripts or `on*=` attributes anywhere (Vite production builds already avoid them).
 
 ### Privacy
@@ -448,9 +450,9 @@ Step-by-step prompts, the tricky-input list and the PR review checklist are in `
    Scaffold workspaces, `.nvmrc`, TS config, ESLint, Prettier, Vitest, Playwright, size-limit, Lighthouse config, vite base path.
    Deploy a "hello" page to prove the pipeline works end to end.
 1. **Lexer + highlighting:** lexer with full tests, then CodeMirror `StreamLanguage` and themes. (Shippable as a highlighter alone.)
-2. **Formatter MVP:** parser + printer for pipes and subsearches, `verify()`, minify, invariant tests. Security policy + Trusted Types live.
+2. **Formatter MVP:** parser + printer for pipes and subsearches, `verify()`, minify, invariant tests. Security policy live, Trusted Types enforcement proven (the `app-policy` module comes with 4.4).
 3. **Toolbar:** settings, copy text/HTML/Markdown, versioned share links, XSS e2e suite. → **MVP launch.**
-4. **Smarter formatting:** eval/case()/stats line-breaking, full command dictionary, hidden-character warnings, PWA/offline, offline build in releases.
+4. **Smarter formatting:** eval/case()/stats line-breaking, full command dictionary, hidden-character warnings, PWA/offline (with the Trusted Types `app-policy`), offline build in releases.
 5. **Later:** context modes (conf/xml/json/yaml), diff view, image export, team presets, SPL2, publish `core` to npm + CLI, browser/VS Code extensions.
 
 Before starting a phase, check what's already done, then work in small PRs (one concern each).
