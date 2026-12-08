@@ -71,11 +71,16 @@ that adds, moves or removes a path.
 │  │  ├─ data/commands.schema.json # JSON Schema the dictionary is validated against
 │  │  └─ build/compile-commands.ts # commands.yaml → src/generated/commands-data.ts
 │  └─ web/                        # the GitHub Pages site
-│     ├─ src/main.ts              # entry: mounts the editor into the static shell
+│     ├─ src/main.ts              # entry: mounts the editor and wires the static shell's toolbar/dialogs
 │     ├─ src/styles.css           # themes as CSS custom properties
 │     ├─ src/editor/              # CodeMirror StreamLanguage + themes + hidden-char marks, built on core's lexer
-│     ├─ src/ui/                  # toolbar, settings drawer, copy/share/export (planned, Phase 3)
-│     ├─ src/state.ts             # single state object (text + settings) (planned, Phase 3)
+│     ├─ src/ui/                  # toolbar, settings drawer, cheat sheet, status line (copy/share/export: planned, Phase 3)
+│     ├─ src/state.ts             # single state object (text + settings)
+│     ├─ src/settings.ts          # settings validation (key allowlist) + local storage load/save
+│     ├─ src/shortcuts.ts         # layout-aware shortcut matching (ADR 0011)
+│     ├─ src/cursor.ts            # keeps the cursor on the same token across Format/Minify
+│     ├─ src/examples.ts          # "Try an example" queries (our own)
+│     ├─ src/limits.ts            # editor input cap (1 MB)
 │     ├─ src/share.ts             # versioned share-link encode/decode (planned, Phase 3)
 │     ├─ src/trusted-types.ts     # the one Trusted Types policy (planned, Phase 4: playbook 4.4, audit SEC-1)
 │     ├─ build/                   # Vite plugins (security policy, build info, security.txt) + security.txt template
