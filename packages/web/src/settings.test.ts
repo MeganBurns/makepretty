@@ -4,6 +4,7 @@ import {
   browserStorage,
   defaultSettings,
   loadSettings,
+  normalizeSettings,
   parseSettings,
   pickOptions,
   saveSettings,
@@ -12,7 +13,7 @@ import {
   type SettingsStorage,
 } from './settings.js';
 
-const defaults = { ...DEFAULT_FORMAT_OPTIONS };
+const defaults = { ...DEFAULT_FORMAT_OPTIONS, theme: 'system' as const };
 const stored = (o: Record<string, unknown>): string => JSON.stringify({ v: 1, ...o });
 
 describe('parseSettings', () => {
@@ -38,6 +39,7 @@ describe('parseSettings', () => {
       keywordCase: 'upper',
       breakLongLists: false,
       printWidth: 60,
+      theme: 'dark',
     } as const;
     expect(parseSettings(serializeSettings(s))).toEqual(s);
   });
@@ -91,6 +93,27 @@ describe('parseSettings', () => {
     }
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(({} as Record<string, unknown>).indent).toBeUndefined();
+  });
+
+  it.each([
+    ['light', 'light'],
+    ['dark', 'dark'],
+    ['system', 'system'],
+    ['DARK', 'system'],
+    ['"><script>', 'system'],
+    [['dark'], 'system'],
+    [1, 'system'],
+    [null, 'system'],
+  ])('reads theme %j as %s', (theme, expected) => {
+    expect(parseSettings(stored({ theme })).theme).toBe(expected);
+  });
+
+  it('reads settings saved before themes existed', () => {
+    expect(parseSettings(stored({ indent: 2 }))).toEqual({ ...defaults, indent: 2 });
+  });
+
+  it('ignores an inherited theme', () => {
+    expect(normalizeSettings(Object.create({ theme: 'dark' })).theme).toBe('system');
   });
 
   it('returns frozen objects', () => {
@@ -189,6 +212,10 @@ describe('pickOptions', () => {
   it('returns {} for anything that is not a plain object', () => {
     for (const input of [null, undefined, 1, 'indent', [2], true])
       expect(pickOptions(input)).toEqual({});
+  });
+
+  it('never picks the theme, so it cannot travel in a share link', () => {
+    expect(pickOptions({ ...defaults, theme: 'dark' })).toEqual({ ...DEFAULT_FORMAT_OPTIONS });
   });
 
   it('reads own properties only', () => {

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy — makepretty</title>
+    <meta
+      name="description"
+      content="What makepretty does with your Splunk searches: nothing leaves your browser. No accounts, no analytics, no cookies."
+    />
+    <!-- site:head -->
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <p class="site-name">
+        <a href="%BASE_URL%"><span aria-hidden="true">| </span>makepretty</a>
+      </p>
+      <span class="toolbar-tagline"
+        >Format and highlight Splunk® SPL searches, right in your browser</span
+      >
+    </header>
+    <main class="prose">
+      <h1>Privacy</h1>
+
+      <p>
+        <strong>Your searches never leave your browser.</strong> All the formatting happens on your
+        own device. There are no accounts, cookies, analytics or ads, and the page loads nothing
+        from other sites.
+      </p>
+      <h2>What is saved</h2>
+      <p>
+        If you change a setting, such as the indent or the theme, your settings are saved in this
+        browser's local storage. Your searches are not saved: close the tab and they are gone. To
+        remove saved settings, clear this site's data in your browser.
+      </p>
+      <h2>Share links</h2>
+      <p>
+        A share link <strong>contains your whole search</strong>. It sits after the
+        <code>#</code> in the link, a part browsers don't send to the website. But:
+      </p>
+      <ul>
+        <li>
+          anyone who has the link can read the search, including any chat or email service you send
+          it through;
+        </li>
+        <li>the link stays in the browser history of everyone who opens it.</li>
+      </ul>
+      <p>
+        The <strong>Redact before sharing</strong> option replaces IP addresses and long quoted
+        text. It doesn't catch everything, such as index names, hostnames and usernames, so read the
+        list of changes before you send the link.
+      </p>
+      <h2>The clipboard</h2>
+      <p>The copy buttons write to your clipboard. The page never asks to read it.</p>
+      <h2>Reporting a problem</h2>
+      <p>
+        The <strong>Report a problem</strong> link opens a public GitHub issue form, filled in with
+        the makepretty version and, from the formatter page, your browser's name and version.
+        Opening it sends those details to GitHub. It never includes your search, and nothing is
+        published until you submit the form.
+      </p>
+      <h2>Hosting</h2>
+      <p>
+        The site is hosted on GitHub Pages. Like any web host, GitHub can see your IP address and
+        which page you asked for, under its own privacy statement. We don't receive those logs.
+      </p>
+    </main>
+    <!-- site:footer -->
+  </body>
+</html>

@@ -14,8 +14,6 @@ import {
 } from './harness.ts';
 import { PAYLOADS } from './payloads.ts';
 
-test.skip(({ browserName }) => browserName !== 'chromium', 'clipboard permissions: Chromium only');
-
 /** Waits for `expected` to be detected, then leaves the page and clears any late reports. */
 async function expectDetected(page: Page, guard: Guard, expected: string): Promise<void> {
   const seen: string[] = [];
@@ -97,6 +95,41 @@ test('detects a request, even to this site', async ({ page, guard }) => {
   await page.evaluate(() => fetch('./?leak=1').then((r) => r.text()));
   await expectDetected(page, guard, '?leak=1');
 });
+
+test("detects a POST to one of the site's own files, which it may otherwise read", async ({
+  page,
+  guard,
+}) => {
+  await openApp(page);
+  const send = (method: string) =>
+    page.evaluate((m) => fetch('favicon.svg', { method: m }).then((r) => r.text()), method);
+  await send('GET');
+  await send('HEAD');
+  expect(await guard.drain(page), 'reading the file is allowed').toEqual([]);
+  const url = new URL('favicon.svg', page.url()).href;
+  await send('POST');
+  await expectDetected(page, guard, `request POST ${url}`);
+});
+
+test("detects a request for a path that isn't one of the site's own files", async ({
+  page,
+  guard,
+}) => {
+  await openApp(page);
+  const url = new URL('leak', page.url()).href;
+  await page.evaluate(() => fetch('leak').then((r) => r.text()));
+  await expectDetected(page, guard, `request GET ${url}`);
+});
+
+for (const where of ['the first tab', 'another tab'] as const) {
+  test(`detects a WebSocket opened in ${where}`, async ({ page, context, baseURL, guard }) => {
+    // Not in the app: its security policy could refuse the socket before there is one to detect.
+    const tab = where === 'the first tab' ? page : await context.newPage();
+    const url = `${baseURL!.replace(/^http/, 'ws')}planted-socket`;
+    await tab.evaluate((u) => void new WebSocket(u), url);
+    await expectDetected(page, guard, `websocket ${url}`);
+  });
+}
 
 test('rendering copied HTML runs and reports unescaped markup', async ({
   page,

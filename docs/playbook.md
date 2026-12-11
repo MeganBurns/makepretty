@@ -256,6 +256,6 @@ smart quotes and text-direction override characters pasted from Outlook, 10,000 
 - [ ] Search the diff for `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `eval`, `Function(`, `document.write` → should be none
 - [ ] Any change to `*.formatted.spl` files is intentional (and STYLE_VERSION bumped if existing output changed)
 - [ ] No new runtime dependency, or there's an ADR
-- [ ] Bundle size and Lighthouse scores unchanged or better (run `npm run lhci` locally until the CI job is back)
+- [ ] Bundle size and Lighthouse scores unchanged or better (the `check` and `lighthouse` CI jobs, or `npm run size` and `npm run lhci` locally)
 - [ ] Nothing copied from Splunk docs or `searchbnf.conf`
 - [ ] PR title is a Conventional Commit (checked by hand until the `pr-title` job is restored)

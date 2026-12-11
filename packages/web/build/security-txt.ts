@@ -29,9 +29,15 @@ export function parseRepoUrl(repository: unknown): string {
   return `https://github.com/${match[1]}/${match[2]}`;
 }
 
+export function rootPackageJson(): { repository?: unknown; homepage?: unknown } {
+  return JSON.parse(readFileSync(ROOT_PACKAGE_JSON, 'utf8')) as {
+    repository?: unknown;
+    homepage?: unknown;
+  };
+}
+
 export function repoUrl(): string {
-  const pkg = JSON.parse(readFileSync(ROOT_PACKAGE_JSON, 'utf8')) as { repository?: unknown };
-  return parseRepoUrl(pkg.repository);
+  return parseRepoUrl(rootPackageJson().repository);
 }
 
 /** Drops `#` template notes and fills in the repo URL. Throws if a placeholder is left over. */

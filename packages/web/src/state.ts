@@ -1,8 +1,17 @@
 // The one state object (CLAUDE.md §9): the editor text and the settings. The UI reads from here,
 // and settings are saved to storage only from here. The editor owns the live document, so `text`
 // is read from it on demand instead of copying up to 1 MB on every keystroke.
-import { normalizeOptions } from '@makepretty/core';
-import { loadSettings, saveSettings, type Settings, type SettingsStorage } from './settings.js';
+import type { FormatOptions } from '@makepretty/core';
+import {
+  defaultSettings,
+  loadSettings,
+  normalizeSettings,
+  normalizeTheme,
+  saveSettings,
+  type Settings,
+  type SettingsStorage,
+  type Theme,
+} from './settings.js';
 
 export interface AppState {
   readonly text: string;
@@ -17,11 +26,16 @@ export interface Store {
   setSettings(patch: Partial<Settings>): void;
   resetSettings(): void;
   /**
+   * Applies and saves the theme alone. Not through setSettings: while a share link's options are in
+   * use, that would save them too.
+   */
+  setTheme(theme: Theme): void;
+  /**
    * Applies options from a share link on top of the saved settings, for this page only: validated
    * like any patch, but not saved. The next setSettings/resetSettings saves as usual. An empty
    * patch goes back to the saved settings.
    */
-  useLinkSettings(patch: Partial<Settings>): void;
+  useLinkSettings(patch: Partial<FormatOptions>): void;
   subscribe(listener: (state: AppState) => void): () => void;
 }
 
@@ -50,7 +64,12 @@ export function createStore({ getText, storage }: StoreOptions): Store {
     for (const key of Object.keys(base) as (keyof Settings)[]) {
       if (Object.hasOwn(patch, key)) merged[key] = patch[key];
     }
-    return Object.freeze(normalizeOptions(merged));
+    return normalizeSettings(merged);
+  };
+
+  const notify = (): void => {
+    const state = getState();
+    for (const listener of listeners) listener(state);
   };
 
   /** `save`: the user's choice, stored. `link`: a share link's, not stored. `restore`: back to saved. */
@@ -61,8 +80,7 @@ export function createStore({ getText, storage }: StoreOptions): Store {
       saved = next;
       saveSettings(storage, settings);
     }
-    const state = getState();
-    for (const listener of listeners) listener(state);
+    notify();
   };
 
   return {
@@ -71,7 +89,7 @@ export function createStore({ getText, storage }: StoreOptions): Store {
       commit(merge(settings, patch), 'save');
     },
     resetSettings() {
-      commit(Object.freeze(normalizeOptions(undefined)), 'save');
+      commit(defaultSettings(), 'save');
     },
     useLinkSettings(patch) {
       if (Object.keys(patch).length === 0) {
@@ -79,7 +97,15 @@ export function createStore({ getText, storage }: StoreOptions): Store {
         if (linkSettings) commit(saved, 'restore');
         return;
       }
-      commit(merge(saved, patch), 'link');
+      // A link never changes the theme, whatever it claims.
+      commit(normalizeSettings({ ...merge(saved, patch), theme: saved.theme }), 'link');
+    },
+    setTheme(value) {
+      const theme = normalizeTheme(value);
+      saved = normalizeSettings({ ...saved, theme });
+      settings = normalizeSettings({ ...settings, theme });
+      saveSettings(storage, saved);
+      notify();
     },
     subscribe(listener) {
       listeners.add(listener);

@@ -1,4 +1,4 @@
-import { DEFAULT_FORMAT_OPTIONS } from '@makepretty/core';
+import { DEFAULT_FORMAT_OPTIONS, type FormatOptions } from '@makepretty/core';
 import fc from 'fast-check';
 import LZString from 'lz-string';
 import { describe, expect, it, vi } from 'vitest';
@@ -14,7 +14,6 @@ import {
   SHARE_ERROR_MESSAGES,
   type DecodeResult,
 } from './share.js';
-import type { Settings } from './settings.js';
 
 const RUNS = Number(process.env.FUZZ_RUNS ?? 100);
 
@@ -24,7 +23,7 @@ const v1 = (payload: unknown): string =>
 
 const errorOf = (r: DecodeResult): string | undefined => (r.kind === 'error' ? r.code : undefined);
 
-const settingsArb: fc.Arbitrary<Settings> = fc.record({
+const settingsArb: fc.Arbitrary<FormatOptions> = fc.record({
   indent: fc.constantFrom(2 as const, 4 as const, 'tab' as const),
   pipePosition: fc.constantFrom('lineStart' as const, 'lineEnd' as const),
   keywordCase: fc.constantFrom('preserve' as const, 'upper' as const, 'lower' as const),

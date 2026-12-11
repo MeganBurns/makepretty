@@ -6,8 +6,9 @@
     <title>makepretty — Format and highlight Splunk® SPL searches, right in your browser</title>
     <meta
       name="description"
-      content="Free SPL formatter and syntax highlighter. Paste a Splunk query, format it, copy clean SPL. Runs entirely in your browser — your query never leaves your device."
+      content="Free SPL formatter and Splunk query beautifier. Paste a messy search, format Splunk searches online, and copy clean SPL. Your search never leaves your browser."
     />
+    <!-- site:head -->
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
@@ -113,6 +114,52 @@
         Tab inserts indentation. To move focus out of the editor with the keyboard, press Escape,
         then Tab.
       </p>
+      <section class="prose guide" aria-labelledby="guide-title">
+        <h2 id="guide-title">How to format a Splunk search online</h2>
+        <ol>
+          <li>Paste your SPL into the editor above.</li>
+          <li>
+            Press <strong>Format</strong>. Each command goes on its own line, and subsearches are
+            indented.
+          </li>
+          <li>Press <strong>Copy</strong> and paste it back where it came from.</li>
+        </ol>
+        <h2>Questions</h2>
+        <h3>Is my search uploaded anywhere?</h3>
+        <p>
+          No. This SPL formatter runs entirely in your browser, and your search is never sent
+          anywhere.
+          <a href="%BASE_URL%privacy.html" target="_blank" rel="noopener"
+            >How privacy works (opens in a new tab)</a
+          >.
+        </p>
+        <h3>Can formatting change what my search does?</h3>
+        <p>
+          It is built not to. Like any query beautifier it changes the spacing, and every result is
+          compared with your original before you see it. If they don't match, you get your original
+          back.
+        </p>
+        <h3>Can it run or check my Splunk query?</h3>
+        <p>
+          No. It never connects to Splunk. It can point out brackets that don't match, but not
+          whether a search is right.
+        </p>
+        <h3>Who can see a search I share?</h3>
+        <p>
+          Anyone with the link, because the link contains the whole search. Use
+          <strong>Redact before sharing</strong> to replace IP addresses and long quoted text first,
+          and check the result.
+        </p>
+        <h3>Can I choose how it formats?</h3>
+        <p>
+          Yes. <strong>Settings</strong> has the indent, pipe position, keyword case and line width.
+          The
+          <a href="%BASE_URL%style-guide.html" target="_blank" rel="noopener"
+            >style guide (opens in a new tab)</a
+          >
+          shows examples.
+        </p>
+      </section>
     </main>
     <dialog id="settings-dialog" class="drawer" aria-labelledby="settings-title">
       <div class="dialog-header">
@@ -120,7 +167,8 @@
         <button type="button" class="btn btn-small" data-close>Close</button>
       </div>
       <p class="dialog-note">
-        Settings are saved in this browser only. They apply the next time you press Format.
+        Settings are saved in this browser only. The theme changes right away; the rest apply the
+        next time you press Format.
       </p>
       <div id="link-settings-note" class="link-settings-note" hidden>
         <p>
@@ -131,6 +179,12 @@
           Save as my settings
         </button>
       </div>
+      <fieldset>
+        <legend>Theme</legend>
+        <label><input type="radio" name="theme" value="system" /> Same as system</label>
+        <label><input type="radio" name="theme" value="light" /> Light</label>
+        <label><input type="radio" name="theme" value="dark" /> Dark</label>
+      </fieldset>
       <fieldset>
         <legend>Indent</legend>
         <label><input type="radio" name="indent" value="2" /> 2 spaces</label>
@@ -220,13 +274,7 @@
         can't be changed yet.
       </p>
     </dialog>
-    <footer>
-      <p>
-        Not affiliated with or endorsed by Splunk LLC or Cisco. Splunk is a trademark or registered
-        trademark of Splunk LLC in the United States and other countries.
-      </p>
-      <p class="version">v%APP_VERSION% · style v%STYLE_VERSION% · dictionary —</p>
-    </footer>
+    <!-- site:footer -->
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -2,6 +2,7 @@
 // For each: nothing is injected or sent (the guard), and the editor holds exactly the payload.
 import type { Page } from '@playwright/test';
 import { EXAMPLES } from '../../packages/web/src/examples.ts';
+import { firePaste } from '../paste.ts';
 import {
   blankTab,
   clearEditor,
@@ -20,7 +21,6 @@ import {
 } from './harness.ts';
 import { fitsInLink, PAYLOADS, typeable } from './payloads.ts';
 
-test.skip(({ browserName }) => browserName !== 'chromium', 'clipboard permissions: Chromium only');
 test.beforeEach(() => test.setTimeout(90_000));
 
 const FIRST_EXAMPLE = EXAMPLES[0]!.text;
@@ -66,7 +66,9 @@ test('pasting from a hostile page (real Ctrl+V): the HTML is ignored', async ({
   page,
   context,
   guard,
+  browserName,
 }) => {
+  test.skip(browserName !== 'chromium', 'needs the real clipboard: Chromium only');
   const hostile = await blankTab(context);
   await openApp(page);
   await forEachPayload(PAYLOADS, async ({ name, text }) => {
@@ -104,13 +106,7 @@ test('pasting HTML with no plain text inserts nothing', async ({ page, guard }) 
   await forEachPayload(PAYLOADS, async ({ name, text }) => {
     await setText(page, { 'text/plain': 'before' });
     await page.keyboard.press('ControlOrMeta+End');
-    await page.locator('.cm-content').evaluate((el, html) => {
-      const clipboardData = new DataTransfer();
-      clipboardData.setData('text/html', html);
-      el.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-      );
-    }, hostileHtml(text));
+    await firePaste(page.locator('.cm-content'), { flavours: { 'text/html': hostileHtml(text) } });
     expectSameText(await editorText(page), 'before', name);
     await guard.check(page, name);
   });

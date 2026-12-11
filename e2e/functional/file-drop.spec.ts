@@ -3,6 +3,7 @@
 import { writeFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures.ts';
+import { firePaste } from '../paste.ts';
 
 const OVERSIZE = 'about 1 MB';
 const FIVE_MB = 5_000_000;
@@ -151,17 +152,7 @@ test('a link dropped outside the editor is cancelled; form fields still take tex
 test('pasting a file that is refused keeps the selected text', async ({ page }) => {
   await openApp(page);
   const paste = (size: number, binary: boolean) =>
-    page.locator('.cm-content').evaluate(
-      (el, d) => {
-        const clipboardData = new DataTransfer();
-        const body = d.binary ? new Uint8Array(d.size) : 'x'.repeat(d.size);
-        clipboardData.items.add(new File([body], 'image.png', { type: 'image/png' }));
-        el.dispatchEvent(
-          new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-        );
-      },
-      { size, binary },
-    );
+    firePaste(page.locator('.cm-content'), { file: { size, binary } });
   await page.keyboard.press('ControlOrMeta+A');
   await paste(100, true);
   await expect(status(page)).toContainText("doesn't look like a plain text file");
@@ -185,6 +176,8 @@ test('a real file dropped outside the editor is not opened by the browser', asyn
   const path = testInfo.outputPath('dropped.txt');
   await writeFile(path, '\n| head 5');
 
+  // The drag goes to a point on the screen, and the footer starts below it.
+  await page.locator('footer').scrollIntoViewIfNeeded();
   const box = (await page.locator('footer').boundingBox())!;
   const cdp = await page.context().newCDPSession(page);
   for (const type of ['dragEnter', 'dragOver', 'drop'] as const) {

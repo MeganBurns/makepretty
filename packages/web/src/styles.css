@@ -1,13 +1,15 @@
 /* Static shell styles. Fixed toolbar and editor dimensions so nothing moves when the editor mounts (CLS ≈ 0). */
-/* THEME: light */
+/* THEME: light and dark. Every colour is light-dark(light, dark); `color-scheme` picks the side: the
+   system's by default, or the one `data-theme` forces (Settings, and theme-init.js before the first
+   paint). */
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #1d1d1f;
-  --muted: #555b63;
-  --border: #c9ced6;
-  --surface: #f6f7f9;
-  --accent: #0b5cad;
+  --bg: light-dark(#ffffff, #141519);
+  --fg: light-dark(#1d1d1f, #e6e8eb);
+  --muted: light-dark(#555b63, #a3aab4);
+  --border: light-dark(#c9ced6, #3a3f48);
+  --surface: light-dark(#f6f7f9, #1d1f24);
+  --accent: light-dark(#0b5cad, #7fb6f0);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --toolbar-height: 3rem;
@@ -15,68 +17,43 @@
 
   /* SPL token colours. Every one of these is checked for WCAG AA (4.5:1) contrast against
      --bg by packages/web/src/editor/themeContrast.test.ts, per theme. */
-  --tok-command-generating: #0a7227;
-  --tok-command-streaming: #0b5cad;
-  --tok-command-transforming: #7a3b9e;
-  --tok-command-orchestrating: #0e7490;
-  --tok-command-dataset: #8a4b08;
-  --tok-command-unknown: #1d1d1f;
-  --tok-string: #8a4b08;
-  --tok-field: #a3195b;
-  --tok-macro: #a3267a;
-  --tok-comment: #5a6168;
-  --tok-placeholder: #0b6e62;
-  --tok-time: #4338ca;
-  --tok-operator: #44494f;
-  --tok-boolean: #b3261e;
-  --tok-keyword: #1d4ed8;
-  --tok-number: #0a6e4e;
-  --tok-word: #1d1d1f;
-  --tok-unknown: #555b63;
-  --tok-pipe: #0b5cad;
-  --tok-punct: #555b63;
-  --hidden-char-bg: rgba(217, 119, 6, 0.25);
-  --hidden-char-border: #b45309;
+  --tok-command-generating: light-dark(#0a7227, #5fd37a);
+  --tok-command-streaming: light-dark(#0b5cad, #7fb6f0);
+  --tok-command-transforming: light-dark(#7a3b9e, #d9a3f5);
+  --tok-command-orchestrating: light-dark(#0e7490, #5fd6e8);
+  --tok-command-dataset: light-dark(#8a4b08, #f0b259);
+  --tok-command-unknown: light-dark(#1d1d1f, #e6e8eb);
+  --tok-string: light-dark(#8a4b08, #f0b259);
+  --tok-field: light-dark(#a3195b, #f58ac0);
+  --tok-macro: light-dark(#a3267a, #f08acb);
+  --tok-comment: light-dark(#5a6168, #a3aab4);
+  --tok-placeholder: light-dark(#0b6e62, #5fe0cc);
+  --tok-time: light-dark(#4338ca, #b3b3fa);
+  --tok-operator: light-dark(#44494f, #c3c9d1);
+  --tok-boolean: light-dark(#b3261e, #ff9d94);
+  --tok-keyword: light-dark(#1d4ed8, #9fc1fb);
+  --tok-number: light-dark(#0a6e4e, #6fe0b0);
+  --tok-word: light-dark(#1d1d1f, #e6e8eb);
+  --tok-unknown: light-dark(#555b63, #a3aab4);
+  --tok-pipe: light-dark(#0b5cad, #7fb6f0);
+  --tok-punct: light-dark(#555b63, #a3aab4);
+  --hidden-char-bg: light-dark(rgba(217, 119, 6, 0.25), rgba(240, 178, 89, 0.25));
+  --hidden-char-border: light-dark(#b45309, #f0b259);
 }
 
-/* THEME: dark */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141519;
-    --fg: #e6e8eb;
-    --muted: #a3aab4;
-    --border: #3a3f48;
-    --surface: #1d1f24;
-    --accent: #7fb6f0;
-
-    --tok-command-generating: #5fd37a;
-    --tok-command-streaming: #7fb6f0;
-    --tok-command-transforming: #d9a3f5;
-    --tok-command-orchestrating: #5fd6e8;
-    --tok-command-dataset: #f0b259;
-    --tok-command-unknown: #e6e8eb;
-    --tok-string: #f0b259;
-    --tok-field: #f58ac0;
-    --tok-macro: #f08acb;
-    --tok-comment: #a3aab4;
-    --tok-placeholder: #5fe0cc;
-    --tok-time: #b3b3fa;
-    --tok-operator: #c3c9d1;
-    --tok-boolean: #ff9d94;
-    --tok-keyword: #9fc1fb;
-    --tok-number: #6fe0b0;
-    --tok-word: #e6e8eb;
-    --tok-unknown: #a3aab4;
-    --tok-pipe: #7fb6f0;
-    --tok-punct: #a3aab4;
-    --hidden-char-bg: rgba(240, 178, 89, 0.25);
-    --hidden-char-border: #f0b259;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
-/* THEME: high-contrast */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* THEME: high-contrast. A system accessibility setting, so it wins over a light/dark choice. */
 @media (prefers-contrast: more) {
-  :root {
+  :root,
+  :root[data-theme] {
+    color-scheme: dark;
     --bg: #000000;
     --fg: #ffffff;
     --muted: #cccccc;
@@ -110,7 +87,7 @@
 }
 
 /* THEME: colourblind
-   Manual override only — no settings UI yet to set data-theme (step 3). Avoids relying on
+   Not reachable yet: Settings offers system, light and dark only. Avoids relying on
    red/green hue distinctions: blue, vermillion, brown, teal. */
 [data-theme='colourblind'] {
   --tok-command-generating: #005ab5;
@@ -178,7 +155,8 @@ a {
   background: var(--bg);
 }
 
-.toolbar h1 {
+.toolbar h1,
+.site-name {
   margin: 0;
   font-size: 1rem;
   white-space: nowrap;
@@ -438,6 +416,17 @@ main {
   font-family: var(--font-mono);
 }
 
+/* CM6's built-in gutter and cursor colours are for light pages only. */
+.editor-box .cm-editor .cm-gutters {
+  border-right-color: var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.editor-box .cm-editor .cm-content {
+  caret-color: var(--fg);
+}
+
 /* CM6's default placeholder grey (#888) is below 4.5:1 on --surface. */
 .editor-box .cm-placeholder {
   color: var(--muted);
@@ -564,6 +553,21 @@ footer {
   text-align: center;
 }
 
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-links a {
+  display: inline-block;
+  padding: 0.25rem 0;
+}
+
 footer p {
   margin: 0.25rem 0;
 }
@@ -572,8 +576,74 @@ footer p {
   font-family: var(--font-mono);
 }
 
-.not-found {
-  max-width: 40rem;
+.site-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Reading text: the guide below the editor, and the About, Privacy, Style guide and 404 pages. */
+.prose {
+  max-width: 46rem;
+}
+
+.guide {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.prose h1 {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 1.5rem;
+}
+
+.prose h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.prose h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.prose p,
+.prose ul,
+.prose ol {
+  margin: 0 0 0.75rem;
+}
+
+.prose li + li {
+  margin-top: 0.25rem;
+}
+
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+/* Code wraps rather than scrolls: no sideways scrolling at 320 px, nothing extra to tab through. */
+.prose pre {
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.prose table {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.prose th,
+.prose td {
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
 }
 
 @media (max-width: 40rem) {

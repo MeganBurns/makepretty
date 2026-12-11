@@ -5,25 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Page not found — makepretty</title>
     <meta name="robots" content="noindex" />
+    <!-- site:head -->
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
     <header class="toolbar">
-      <h1><span aria-hidden="true">| </span>makepretty</h1>
+      <p class="site-name">
+        <a href="%BASE_URL%"><span aria-hidden="true">| </span>makepretty</a>
+      </p>
       <span class="toolbar-tagline"
         >Format and highlight Splunk® SPL searches, right in your browser</span
       >
     </header>
-    <main class="not-found">
-      <h2>Page not found</h2>
-      <p>This site is a single page. <a href="%BASE_URL%">Go to the formatter</a>.</p>
+    <main class="prose">
+      <h1>Page not found</h1>
+      <p>There is nothing at this address. <a href="%BASE_URL%">Go to the formatter</a>.</p>
     </main>
-    <footer>
-      <p>
-        Not affiliated with or endorsed by Splunk LLC or Cisco. Splunk is a trademark or registered
-        trademark of Splunk LLC in the United States and other countries.
-      </p>
-      <p class="version">v%APP_VERSION% · style v%STYLE_VERSION% · dictionary —</p>
-    </footer>
+    <!-- site:footer -->
   </body>
 </html>

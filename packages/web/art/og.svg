@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#141519" />
+  <rect width="1200" height="12" fill="#0b5cad" />
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+    <text x="80" y="170" font-size="84" font-weight="700" fill="#e6e8eb"><tspan fill="#7fb6f0">|</tspan> makepretty</text>
+    <g font-size="34" xml:space="preserve">
+      <rect x="80" y="300" width="1040" height="230" rx="12" fill="#1d1f24" stroke="#3a3f48" stroke-width="2" />
+      <text x="116" y="362" fill="#e6e8eb">index=web status<tspan fill="#c3c9d1">&gt;=</tspan><tspan fill="#6fe0b0">500</tspan></text>
+      <text x="116" y="426" fill="#e6e8eb"><tspan fill="#7fb6f0">|</tspan> <tspan fill="#d9a3f5" font-weight="700">stats</tspan> count <tspan fill="#9fc1fb">by</tspan> host, uri_path</text>
+      <text x="116" y="490" fill="#e6e8eb"><tspan fill="#7fb6f0">|</tspan> <tspan fill="#7fb6f0" font-weight="700">sort</tspan> - count</text>
+    </g>
+  </g>
+  <g font-family="system-ui, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif">
+    <text x="80" y="240" font-size="34" fill="#a3aab4">Format and highlight Splunk® SPL searches, right in your browser</text>
+    <text x="80" y="585" font-size="22" fill="#a3aab4">Not affiliated with or endorsed by Splunk LLC or Cisco</text>
+  </g>
+</svg>

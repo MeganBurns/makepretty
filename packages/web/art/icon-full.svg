@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Full-bleed version for home screens, which cut their own shape. The mark stays inside the
+       central circle that maskable icons keep. -->
+  <rect width="64" height="64" fill="#0b5cad" />
+  <g transform="translate(32 32) scale(0.72) translate(-32 -32)">
+    <rect x="13" y="12" width="7" height="40" rx="2" fill="#ffffff" />
+    <rect x="27" y="14" width="24" height="7" rx="2" fill="#ffffff" />
+    <rect x="33" y="28.5" width="18" height="7" rx="2" fill="#a9d1ff" />
+    <rect x="33" y="43" width="12" height="7" rx="2" fill="#ffd28a" />
+  </g>
+</svg>

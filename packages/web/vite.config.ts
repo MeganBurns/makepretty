@@ -3,11 +3,12 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { buildInfo, securityMeta } from './build/html-plugins.ts';
 import { securityTxt } from './build/security-txt.ts';
+import { siteHtml } from './build/site-html.ts';
 // Read from core's source, not `@makepretty/core` (the package's `exports` map points only at
 // `dist/index.js`). Vite must load this config file to run `vite preview`, so resolving the
 // package import would require packages/core/dist to exist even just to serve an already-built
 // packages/web/dist — this relative import needs only the source file, which is always present.
-import { STYLE_VERSION } from '../core/src/index.ts';
+import { DICTIONARY_VERSION, STYLE_VERSION } from '../core/src/index.ts';
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 const pkg = JSON.parse(readFileSync(here('./package.json'), 'utf8')) as { version: string };
@@ -17,7 +18,12 @@ export default defineConfig({
   // CLAUDE.md §8: '/repo-name/' on github.io, '/' with a custom domain.
   base: (process.env.BASE_PATH ?? '') + '/',
   plugins: [
-    buildInfo({ appVersion: pkg.version, styleVersion: STYLE_VERSION }),
+    siteHtml(),
+    buildInfo({
+      appVersion: pkg.version,
+      styleVersion: STYLE_VERSION,
+      dictionaryVersion: DICTIONARY_VERSION,
+    }),
     securityMeta(),
     securityTxt(),
   ],
@@ -25,11 +31,17 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     target: 'es2022',
+    // The first versions with CSS light-dark(), all older than our two-year support window
+    // (CLAUDE.md §14), so the theme colours ship as written.
+    cssTarget: ['chrome123', 'firefox120', 'safari17.5'],
     // Every supported browser has native modulepreload; the polyfill would only add code.
     modulePreload: { polyfill: false },
     rollupOptions: {
       input: {
         index: here('./index.html'),
+        about: here('./about.html'),
+        privacy: here('./privacy.html'),
+        'style-guide': here('./style-guide.html'),
         404: here('./404.html'),
       },
     },

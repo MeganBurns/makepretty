@@ -7,6 +7,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 import type { EgressLog } from './egress.ts';
+import { firePaste } from './paste.ts';
 
 const TT_SINK = 'require-trusted-types-for blocked trusted-types-sink';
 
@@ -58,15 +59,20 @@ async function inPageTask(page: Page, attempt: string): Promise<string> {
   );
 }
 
-/** Waits for exactly the expected violations and console errors, then clears them. */
+/**
+ * Waits for exactly the expected policy violations, checks any console errors are about them, then
+ * clears both. Engines word the console message differently, and only Chromium is sure to print one
+ * before the test ends, so the violations (the same in every engine) are what each test relies on.
+ */
 async function expectAndClear(
   egress: EgressLog,
   violations: string[],
-  errorSubstrings: string[],
+  browserName: string,
 ): Promise<void> {
   await expect.poll(() => egress.violations).toEqual(violations);
-  expect(egress.errors).toHaveLength(errorSubstrings.length);
-  errorSubstrings.forEach((s, i) => expect(egress.errors[i]).toContain(s));
+  if (browserName === 'chromium') expect(egress.errors).toHaveLength(violations.length);
+  for (const error of egress.errors)
+    expect(error).toMatch(/Content[- ]Security[- ]Policy|requires 'Trusted|CSP/i);
   egress.violations.length = 0;
   egress.errors.length = 0;
 }
@@ -76,32 +82,43 @@ interface TrustedTypePolicyFactory {
   createPolicy(name: string, rules: object): { name: string };
 }
 
-test('assigning a plain string to innerHTML throws a TypeError', async ({ page, egress }) => {
+test('assigning a plain string to innerHTML throws a TypeError', async ({
+  page,
+  egress,
+  browserName,
+}) => {
   await openApp(page);
-  expect(await inPageTask(page, 'innerHTML')).toMatch(/^TypeError: .*TrustedHTML/);
-  await expectAndClear(egress, [TT_SINK], ["requires 'TrustedHTML' assignment"]);
+  // Chromium and WebKit name the type they wanted; Firefox calls it a sink type mismatch.
+  expect(await inPageTask(page, 'innerHTML')).toMatch(/^TypeError: .*(TrustedHTML|Sink type)/);
+  await expectAndClear(egress, [TT_SINK], browserName);
 });
 
 for (const attempt of ['eval', 'Function'] as const) {
   test(`${attempt === 'eval' ? 'eval()' : 'new Function()'} is blocked`, async ({
     page,
     egress,
+    browserName,
   }) => {
     await openApp(page);
-    expect(await inPageTask(page, attempt)).toMatch(/^EvalError: .*'unsafe-eval'/);
-    // Chromium checks Trusted Types (TrustedScript) before script-src, and reports it that way.
-    await expectAndClear(egress, [TT_SINK], ["requires 'TrustedScript' assignment"]);
+    // Every engine throws EvalError and names the policy in its own words.
+    expect(await inPageTask(page, attempt)).toMatch(
+      /^EvalError: .*('unsafe-eval'|Trusted Type|blocked by CSP)/,
+    );
+    // Trusted Types (TrustedScript) is checked before script-src, and reported that way.
+    await expectAndClear(egress, [TT_SINK], browserName);
   });
 }
 
-test('only the app-policy name may create a Trusted Types policy', async ({ page, egress }) => {
+test('only the app-policy name may create a Trusted Types policy', async ({
+  page,
+  egress,
+  browserName,
+}) => {
   await openApp(page);
-  expect(await inPageTask(page, 'createPolicyEvil')).toMatch(/^TypeError: .*"evil" disallowed/);
-  await expectAndClear(
-    egress,
-    ['trusted-types blocked trusted-types-policy'],
-    ["TrustedTypePolicy named 'evil' violates"],
+  expect(await inPageTask(page, 'createPolicyEvil')).toMatch(
+    /^TypeError: .*(["']evil["'] disallowed|blocked creating policy named 'evil')/,
   );
+  await expectAndClear(egress, ['trusted-types blocked trusted-types-policy'], browserName);
   // Proves the policy name playbook 4.4 will register is allowed (this page is thrown away).
   expect(await inPageTask(page, 'createPolicyApp')).toBe('ok app-policy');
 });
@@ -124,13 +141,11 @@ test('normal use (type, paste, highlight, hidden characters) causes no violation
   // Paste: the editor must take text/plain only, never the HTML flavour (CLAUDE.md §6).
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.press('Delete');
-  await content.evaluate((el) => {
-    const data = new DataTransfer();
-    data.setData('text/plain', 'index=web | eval x="a" | table x');
-    data.setData('text/html', '<img src=x data-pasted="1"><b>bold</b>');
-    el.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    );
+  await firePaste(content, {
+    flavours: {
+      'text/plain': 'index=web | eval x="a" | table x',
+      'text/html': '<img src=x data-pasted="1"><b>bold</b>',
+    },
   });
   await expect(content).toHaveText('index=web | eval x="a" | table x');
   await expect(page.locator('[data-pasted], #editor b')).toHaveCount(0);

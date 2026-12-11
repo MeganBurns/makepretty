@@ -17,8 +17,6 @@ import {
   v1,
 } from './harness.ts';
 
-test.skip(({ browserName }) => browserName !== 'chromium', 'clipboard permissions: Chromium only');
-
 const MARK = 'zqPRIVATEMARKER';
 const QUERY = `index=web user="${MARK}-in-a-long-quoted-literal" src=10.1.2.3 |stats count by ${MARK}`;
 

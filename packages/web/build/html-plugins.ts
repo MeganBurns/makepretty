@@ -82,13 +82,15 @@ export function securityMeta(): Plugin {
 export interface BuildInfo {
   appVersion: string;
   styleVersion: number;
+  dictionaryVersion: string;
 }
 
-/** Replaces `%APP_VERSION%` and `%STYLE_VERSION%` in HTML (dev and build). Values are ours, never user input. */
+/** Replaces the version placeholders in HTML (dev and build). Values are ours, never user input. */
 export function replaceBuildInfo(html: string, info: BuildInfo): string {
   return html
     .replaceAll('%APP_VERSION%', info.appVersion)
-    .replaceAll('%STYLE_VERSION%', String(info.styleVersion));
+    .replaceAll('%STYLE_VERSION%', String(info.styleVersion))
+    .replaceAll('%DICTIONARY_VERSION%', info.dictionaryVersion);
 }
 
 export function buildInfo(info: BuildInfo): Plugin {

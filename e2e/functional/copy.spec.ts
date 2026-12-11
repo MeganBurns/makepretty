@@ -7,6 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import fc from 'fast-check';
 import { expect, test } from '../fixtures.ts';
+import { pasteText } from '../paste.ts';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'clipboard permissions: Chromium only');
 
@@ -19,20 +20,6 @@ test.beforeEach(async ({ context, baseURL }) => {
 async function openApp(page: Page): Promise<void> {
   await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-app', 'ready');
-}
-
-/** Replaces the editor text with a plain-text paste (as a user would). */
-async function pasteText(page: Page, text: string): Promise<void> {
-  const content = page.locator('.cm-content');
-  await content.click();
-  await page.keyboard.press('ControlOrMeta+A');
-  await content.evaluate((el, t) => {
-    const data = new DataTransfer();
-    data.setData('text/plain', t);
-    el.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, text);
 }
 
 interface Clip {

@@ -13,9 +13,11 @@ import { setupCopy } from './ui/copy.js';
 import { setupFileDrop } from './ui/file-drop.js';
 import { readSharedLink, setupSharedLinks } from './ui/link.js';
 import { setupMenuPopover } from './ui/popover.js';
+import { setupReportLink } from './ui/report-link.js';
 import { setupSettingsDrawer } from './ui/settings-drawer.js';
 import { setupShare } from './ui/share.js';
 import { createStatus, type Status } from './ui/status.js';
+import { setupTheme } from './ui/theme.js';
 import { setupToolbar } from './ui/toolbar.js';
 
 const OVERSIZE_MESSAGE = `That would make the search longer than ${MAX_EDITOR_CHARS.toLocaleString('en')} characters (about 1 MB), the most this page handles. Nothing was added.`;
@@ -46,6 +48,7 @@ if (container) {
     getText: () => editor.state.doc.toString(),
     storage: browserStorage(),
   });
+  setupTheme(store, document.documentElement);
   const cheatSheet = setupCheatSheet(document.getElementById('btn-help'));
   setupSettingsDrawer(store, document.getElementById('btn-settings'));
   setupToolbar({ view: editor, store, status, cheatSheet, examples: EXAMPLES });
@@ -56,6 +59,8 @@ if (container) {
   const copyMenu = document.getElementById('copy-menu');
   if (copyMenu) setupMenuPopover(copyMenu, document.getElementById('btn-copy-as'));
 }
+
+setupReportLink(document.getElementById('report-link'));
 
 // Marks that the bundle ran under the production security policy (checked by e2e and smoke tests).
 document.documentElement.dataset.app = 'ready';

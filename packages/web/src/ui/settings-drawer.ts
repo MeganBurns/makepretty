@@ -1,6 +1,6 @@
 // Settings drawer: a native modal <dialog> (focus trap, Escape and top layer for free). Every control
 // writes through the store, and the controls are redrawn from the store, never the other way round.
-import type { Settings } from '../settings.js';
+import { normalizeTheme, type Settings } from '../settings.js';
 import type { Store } from '../state.js';
 
 export function setupSettingsDrawer(store: Store, opener: HTMLElement | null): void {
@@ -11,6 +11,7 @@ export function setupSettingsDrawer(store: Store, opener: HTMLElement | null): v
     Array.from(dialog.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${name}"]`));
   const indent = radios('indent');
   const pipePosition = radios('pipePosition');
+  const theme = radios('theme');
   const keywordCase = dialog.querySelector<HTMLSelectElement>('#opt-keywordCase');
   const breakLongLists = dialog.querySelector<HTMLInputElement>('#opt-breakLongLists');
   const printWidth = dialog.querySelector<HTMLInputElement>('#opt-printWidth');
@@ -21,6 +22,7 @@ export function setupSettingsDrawer(store: Store, opener: HTMLElement | null): v
     if (linkNote) linkNote.hidden = !fromLink;
     for (const r of indent) r.checked = r.value === String(s.indent);
     for (const r of pipePosition) r.checked = r.value === s.pipePosition;
+    for (const r of theme) r.checked = r.value === s.theme;
     if (keywordCase) keywordCase.value = s.keywordCase;
     if (breakLongLists) breakLongLists.checked = s.breakLongLists;
     if (printWidth) printWidth.value = String(s.printWidth);
@@ -35,6 +37,9 @@ export function setupSettingsDrawer(store: Store, opener: HTMLElement | null): v
     r.addEventListener('change', () => {
       store.setSettings({ pipePosition: r.value === 'lineEnd' ? 'lineEnd' : 'lineStart' });
     });
+  }
+  for (const r of theme) {
+    r.addEventListener('change', () => store.setTheme(normalizeTheme(r.value)));
   }
   keywordCase?.addEventListener('change', () => {
     const v = keywordCase.value;

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { SETTINGS_KEY, type SettingsStorage } from './settings.js';
 import { createStore } from './state.js';
 
+const DEFAULTS = { ...DEFAULT_FORMAT_OPTIONS, theme: 'system' };
+
 function memory(initial?: string): SettingsStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();
   if (initial !== undefined) data.set(SETTINGS_KEY, initial);
@@ -25,7 +27,7 @@ describe('createStore', () => {
 
   it('starts from defaults with tampered storage', () => {
     const store = createStore({ getText: () => '', storage: memory('{"__proto__":{"v":1}}') });
-    expect(store.getState().settings).toEqual(DEFAULT_FORMAT_OPTIONS);
+    expect(store.getState().settings).toEqual(DEFAULTS);
   });
 
   it('validates patches, saves settings only (never text), and notifies subscribers', () => {
@@ -49,7 +51,7 @@ describe('createStore', () => {
     expect([...storage.data.keys()]).toEqual([SETTINGS_KEY]);
 
     store.resetSettings();
-    expect(store.getState().settings).toEqual(DEFAULT_FORMAT_OPTIONS);
+    expect(store.getState().settings).toEqual(DEFAULTS);
     unsubscribe();
     store.setSettings({ indent: 2 });
     expect(listener).toHaveBeenCalledTimes(4);
@@ -112,5 +114,30 @@ describe('createStore', () => {
     const store = createStore({ getText: () => '', storage: null });
     store.useLinkSettings({ indent: 9 as never, printWidth: 5000 });
     expect(store.getState().settings).toMatchObject({ indent: 4, printWidth: 1000 });
+  });
+
+  it('saves the theme alone, leaving share-link settings unsaved and in use', () => {
+    const storage = memory(JSON.stringify({ v: 1, indent: 2 }));
+    const store = createStore({ getText: () => '', storage });
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.useLinkSettings({ indent: 'tab', theme: 'light' } as never);
+    expect(store.getState().settings.theme).toBe('system'); // a link can't set it
+
+    store.setTheme('dark');
+    expect(store.getState()).toMatchObject({
+      linkSettings: true,
+      settings: { indent: 'tab', theme: 'dark' },
+    });
+    expect(JSON.parse(storage.data.get(SETTINGS_KEY)!)).toMatchObject({ indent: 2, theme: 'dark' });
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    store.useLinkSettings({});
+    expect(store.getState().settings).toMatchObject({ indent: 2, theme: 'dark' });
+    store.setTheme('neon' as never);
+    expect(store.getState().settings.theme).toBe('system');
+    store.setTheme('dark');
+    store.resetSettings();
+    expect(store.getState().settings).toEqual(DEFAULTS);
   });
 });

@@ -1,4 +1,4 @@
-# CLAUDE.md — makepretty (codename)
+# CLAUDE.md — makepretty (working name)
 
 A free, browser-only syntax highlighter and formatter for Splunk SPL, hosted on GitHub Pages.
 Users paste messy SPL → press Format → copy clean, coloured SPL. Nothing ever leaves the browser.
@@ -29,9 +29,9 @@ Users paste messy SPL → press Format → copy clean, coloured SPL. Nothing eve
 
 ## 3. Legal and branding rules
 
-- **Name:** current codename **makepretty** (styled `| makepretty`; packages `@makepretty/*`), tagline
-  "Format and highlight Splunk® SPL searches, right in your browser". The final name is TBD; whatever is picked must
-  follow these rules too. The name must not start with or be confusingly similar to "Splunk". Page title pattern:
+- **Name:** the product is **makepretty** (working name; the final name may change before public launch), styled
+  `| makepretty`; packages `@makepretty/*`. Tagline: "Format and highlight Splunk® SPL searches, right in your browser".
+  Any new name must follow these rules too. The name must not start with or be confusingly similar to "Splunk". Page title pattern:
   "<Name> — <tagline>". No "splunk" in the domain, repo name, repo org, or package name.
 - **No Splunk logos**, chevron, or look-alike marks. Themes may resemble Splunk's editor colours, but not its branding.
 - **Footer disclaimer (required):** "Not affiliated with or endorsed by Splunk LLC or Cisco.
@@ -88,16 +88,19 @@ that adds, moves or removes a path.
 │     ├─ src/lz.ts                # lz-string's URI codec, ported, with a capped decoder (decompression-bomb guard, ADR 0012)
 │     ├─ src/redact.ts            # "Redact before sharing": IPs and long literals → placeholders
 │     ├─ src/trusted-types.ts     # the one Trusted Types policy (planned, Phase 4: playbook 4.4, audit SEC-1)
-│     ├─ build/                   # Vite plugins (security policy, build info, security.txt) + security.txt template
+│     ├─ build/                   # Vite plugins (security policy, build info, security.txt, shared head/footer + robots.txt + sitemap.xml) + security.txt template
 │     ├─ scripts/check-dist.ts    # post-build sanity check of dist
 │     ├─ vite.config.ts
-│     ├─ index.html
+│     ├─ public/                  # copied to dist as is: icons, social image, web manifest, assets/theme-init.js (ADR 0013)
+│     ├─ art/                     # SVG sources for the icons and social image (rendered by scripts/render-images.mjs)
+│     ├─ index.html               # the app
+│     ├─ about.html, privacy.html, style-guide.html # static pages, no JavaScript needed (ADR 0013)
 │     └─ 404.html
 ├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt, Playwright image pin
 ├─ tests/fixtures/                # NAME.spl + hand-written NAME.formatted.spl (+ optional NAME.options.json); run by core/src/fixtures.test.ts; see its README
-├─ e2e/                           # Playwright: functional/, smoke/, a11y, shell, no-outbound, trusted-types specs + egress fixture
+├─ e2e/                           # Playwright: functional/, smoke/, a11y, pages, shell, no-outbound, trusted-types specs + egress fixture
 ├─ e2e/xss/                       # XSS and privacy suite: payloads × input routes × outputs, plus detector self-tests
-├─ scripts/                       # not-configured.mjs (placeholder scripts), setup-npm.sh (CI npm install)
+├─ scripts/                       # lighthouse.mjs (`npm run lhci`), render-images.mjs (icons, by hand), not-configured.mjs (placeholder scripts), setup-npm.sh (CI npm install)
 ├─ docs/adr/                      # design decision records (one short file per decision)
 ├─ docs/reviews/                  # dated audits and reviews
 ├─ docs/runbook.md                # rollback, service worker kill switch, incident steps
@@ -110,7 +113,8 @@ that adds, moves or removes a path.
 - `core` must never import from `web`, the DOM, or any browser global. Keeping it dependency-free means it can later be reused as an npm package, a CLI, a browser extension or a VS Code extension.
 - **One lexer for everything.** Highlighting (CodeMirror `StreamLanguage`) and formatting both use
   `core`'s lexer. Do not write a separate Lezer grammar or regex highlighter.
-- Single page. Any state lives in the `#` part of the URL. No routes, no 404-redirect hacks.
+- The app is a single page. Any state lives in the `#` part of the URL. No routes, no 404-redirect hacks.
+  About, Privacy and Style guide are separate static HTML files that work without JavaScript (ADR 0013).
 - Allowed runtime deps: `@codemirror/*`, `lz-string`. Adding any other runtime dependency requires a written justification in the PR and an ADR.
   (The share-link format is lz-string's, but `web/src/lz.ts` implements it so decoding can be capped; the package is a test-only devDependency. ADR 0012.)
 - No UI framework unless the settings UI becomes complex. If so, Preact only, via an ADR.
@@ -289,8 +293,7 @@ demonstrated by [specific evidence]". Explicitly label each finding **proven** (
 
 ## 7. Performance budget (CI fails if exceeded)
 
-For the MVP, CI enforces `size-limit` only. **Lighthouse is deferred:** `npm run lhci` is a placeholder in `npm run verify`
-that skips. Before launch, configure it and restore `docs/later/ci-lighthouse.yml` (see `docs/later/README.md`).
+CI enforces `size-limit` (in `check`) and Lighthouse (the `lighthouse` job). Both also run in `npm run verify`.
 
 - First-load JavaScript ≤ **200 KB compressed** (`size-limit`).
 - Lighthouse (mobile): Performance ≥ 95, Accessibility = 100, Best Practices ≥ 95, SEO ≥ 95.
@@ -351,12 +354,12 @@ that skips. Before launch, configure it and restore `docs/later/ci-lighthouse.ym
 | Unit + expected-output tests | Vitest | `tests/fixtures/*.spl` ↔ `*.formatted.spl`. Aim for 100+ real queries (Splunk Security Content, anonymised forum posts). |
 | Random-input tests | fast-check | The invariants in §5. Run count from `FUZZ_RUNS` env (CI default 1000; weekly 20000 once `scheduled.yml` is restored). |
 | Escaping | Vitest + fast-check | `escape.ts` round-trips; format → copy-HTML → parse back shows the payload as text only. |
-| Browser tests | Playwright (Chromium, Firefox, WebKit) | Against the **production build** via `vite preview`, never the dev server. CI runs Chromium only until launch (see `docs/later/README.md`). |
+| Browser tests | Playwright (Chromium, Firefox, WebKit) | Against the **production build** via `vite preview`, never the dev server. `ci.yml` runs all three; `deploy.yml` runs Chromium. |
 | XSS payloads | Playwright `e2e/xss/` | Every input route × every output. Assert: no dialog, no new `<script>` or `on*` attributes (MutationObserver), no `securitypolicyviolation` event, editor text equals the input. |
 | No outbound requests | Playwright | Fails on any request to another origin. |
 | Accessibility | @axe-core/playwright | Zero violations. |
 | Visual | Playwright screenshots | Main screen, light and dark. |
-| Budgets | size-limit, Lighthouse CI | Lighthouse runs on `packages/web/dist` (`staticDistDir`). |
+| Budgets | size-limit, Lighthouse | Lighthouse runs on `packages/web/dist` (`npm run lhci`). |
 | Live smoke test | Playwright `e2e/smoke/` | Runs against `SMOKE_URL`: loads, formats a sample, security policy `<meta>` present, service worker registers, no outbound requests. Retry for up to 2 min to allow for CDN delay. |
 
 Flaky tests: 1 retry in CI only; traces saved on failure. A test that only passes on retry is a bug to fix, not noise.
@@ -380,8 +383,8 @@ Every script in the root `package.json`, in its order. *Placeholder* = runs `scr
 | `size` | size-limit (`.size-limit.json`) against `packages/web/dist/assets/*.js` |
 | `test:e2e` | Playwright against `vite preview` of the existing `dist` (fails fast if `dist` is missing; accepts `--project=<browser>`) |
 | `test:smoke` | Playwright smoke suite (`playwright.smoke.config.ts`) against `SMOKE_URL` |
-| `lhci` | *Placeholder until Lighthouse CI is restored* (see §7 and `docs/later/README.md`). Will be `lhci autorun` with a `lighthouserc.json` (`staticDistDir: packages/web/dist`), which doesn't exist yet |
-| `verify` | `lint` → `typecheck` → `test:perf` → `ci:check` → `test:e2e -- --project=chromium` → `lhci`. Mirrors CI's `check` and `e2e` jobs; `workflow-lint` (actionlint, zizmor) and `dependency-review` run in CI only |
+| `lhci` | `scripts/lighthouse.mjs`: Lighthouse (mobile, median of 3 runs) on every page of the existing `dist` except 404, failing below the §7 scores. Reports in `.lighthouseci/`. Uses the `lighthouse` package, not `@lhci/cli` (ADR 0014) |
+| `verify` | `lint` → `typecheck` → `test:perf` → `ci:check` → `test:e2e -- --project=chromium` → `lhci`. Mirrors CI's `check`, `e2e` (Chromium only) and `lighthouse` jobs; `workflow-lint` (actionlint, zizmor) and `dependency-review` run in CI only |
 
 `packages/web` also has its own `dev` (Vite dev server), `build` (called by the root `build`) and `preview`
 (used by Playwright's `webServer`).
@@ -394,7 +397,7 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
 ## 13. CI/CD (see `.github/workflows/`)
 
 - `ci.yml` — PRs and main: `workflow-lint` (actionlint + zizmor), `check` (lint/types/tests/build/size),
-  `e2e (chromium)` (Playwright, Chromium only for the MVP), `dependency-review` (PRs only: blocks vulnerable or
+  `e2e (chromium)`, `e2e (firefox)`, `e2e (webkit)` (Playwright), `lighthouse` (§7 scores), `dependency-review` (PRs only: blocks vulnerable or
   wrongly licensed deps). Also callable (`workflow_call`) with `fuzz-runs`.
 - `deploy.yml` — push to main: **build once** (plain runner) → upload Pages + `web-dist` artifacts → `e2e` job tests that build → deploy → live smoke test → open an issue on failure.
   `concurrency: pages` (no cancelling). `github-pages` environment limited to `main`.
@@ -404,7 +407,7 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
 - **CodeQL:** GitHub's default setup (JS/TS + Actions), no workflow file.
 - **Parked until needed** (`docs/later/`, with a README saying when to restore each): `release.yml` (release-please, offline
   build, SBOM, checksums, provenance attestations), `scheduled.yml` (weekly heavy fuzz, live smoke, `npm audit`), and the
-  `lighthouse`, Firefox/WebKit e2e and `pr-title` jobs. Restoring one means re-pinning its actions to SHAs,
+  `pr-title` job. Restoring one means re-pinning its actions to SHAs,
   adding its check to the branch ruleset and updating this section.
 
 ### Pipeline rules
@@ -419,7 +422,7 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
   to run checks, or (later) switch release-please to a GitHub App token with minimal permissions. Record the decision in an ADR.
 
 ### Repo settings (manual, one-time)
-- Branch ruleset on `main`: require PR, require checks `check`, `e2e (chromium)`, `workflow-lint`, `dependency-review` (add each parked job's check
+- Branch ruleset on `main`: require PR, require checks `check`, `e2e (chromium)`, `e2e (firefox)`, `e2e (webkit)`, `lighthouse`, `workflow-lint`, `dependency-review` (add each parked job's check
   when it is restored); block force-push; squash-merge only (the PR title becomes the commit message, so write it as a Conventional Commit).
 - Pages → Source: **GitHub Actions**. Environment `github-pages`: deployment branches = `main` only.
 - Turn on Dependabot alerts, secret scanning + push protection, private vulnerability reporting.

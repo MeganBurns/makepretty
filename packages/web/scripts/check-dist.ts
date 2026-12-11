@@ -1,7 +1,7 @@
 // Post-build check of packages/web/dist (CLAUDE.md §6): every HTML file carries the exact security
 // policy and referrer <meta> tags (Trusted Types required, allowing exactly the §6 policy names), has
-// no inline scripts or event-handler attributes, and only references assets under the configured
-// base path; and security.txt was generated from package.json.
+// the footer disclaimer, no inline scripts or event-handler attributes, loads nothing from elsewhere
+// and only references assets under the configured base path; icons, robots.txt and sitemap.xml exist; and security.txt was generated from package.json.
 // Also checks that core's compiled output (packages/core/dist, built by the root `tsc -b` just before
 // this runs) contains nothing from the test-only packages/core/src/test-support/ folder. That covers
 // the web bundle too: the app imports `@makepretty/core`, which resolves to packages/core/dist (only
@@ -12,7 +12,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CSP_POLICY, REFERRER_POLICY, trustedTypesProblems } from '../build/html-plugins.ts';
-import { SECURITY_TXT_PATH, securityTxtContent } from '../build/security-txt.ts';
+import { repoUrl, SECURITY_TXT_PATH, securityTxtContent } from '../build/security-txt.ts';
+import { INDEXED_PAGES, renderRobotsTxt, renderSitemap, siteUrl } from '../build/site-html.ts';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
 const base = (process.env.BASE_PATH ?? '') + '/';
@@ -20,6 +21,9 @@ const base = (process.env.BASE_PATH ?? '') + '/';
 const htmlFiles = readdirSync(dist, { recursive: true, encoding: 'utf8' })
   .filter((f) => f.endsWith('.html'))
   .map((f) => join(dist, f));
+
+const repo = repoUrl();
+const site = siteUrl();
 
 const problems: string[] = [];
 const attr = (tag: string, name: string): string | undefined =>
@@ -48,14 +52,25 @@ for (const file of htmlFiles) {
   if (referrer.length !== 1 || attr(referrer[0] ?? '', 'content') !== REFERRER_POLICY)
     fail(`expected exactly one <meta name="referrer" content="${REFERRER_POLICY}">`);
 
+  if (!html.includes('Not affiliated with or endorsed by Splunk LLC or Cisco.'))
+    fail('footer disclaimer missing (CLAUDE.md §3)');
+
   for (const tag of tags) {
     if (/^<script\b/i.test(tag) && attr(tag, 'src') === undefined) fail(`inline script: ${tag}`);
     if (/\son[a-z]+\s*=/i.test(tag)) fail(`event-handler attribute: ${tag}`);
     if (/javascript:/i.test(tag)) fail(`javascript: URL: ${tag}`);
     for (const a of ['src', 'href']) {
       const url = attr(tag, a);
-      if (url === undefined || /^(https?:)?\/\//i.test(url)) {
-        if (url !== undefined) fail(`external URL (no outbound requests allowed): ${url}`);
+      if (url === undefined) continue;
+      if (/^(https?:)?\/\//i.test(url)) {
+        // Nothing may load from elsewhere. The only external URLs: links to our repo, and the
+        // page's own canonical address (which browsers don't fetch).
+        const link = /^<a\b/i.test(tag) && (url === repo || url.startsWith(`${repo}/`));
+        const canonical =
+          /^<link\b/i.test(tag) &&
+          attr(tag, 'rel') === 'canonical' &&
+          url === `${site}${name === 'index.html' ? '' : name}`;
+        if (!link && !canonical) fail(`external URL (no outbound requests allowed): ${url}`);
         continue;
       }
       if (/^<(script|link)\b/i.test(tag) && !url.startsWith(base))
@@ -71,6 +86,29 @@ const securityTxtFile = join(dist, SECURITY_TXT_PATH);
 if (!existsSync(securityTxtFile)) problems.push(`${SECURITY_TXT_PATH} missing`);
 else if (readFileSync(securityTxtFile, 'utf8') !== securityTxtContent())
   problems.push(`${SECURITY_TXT_PATH} does not match the template + package.json "repository"`);
+
+for (const page of INDEXED_PAGES)
+  if (!existsSync(join(dist, page || 'index.html'))) problems.push(`${page} missing`);
+for (const [file, expected] of [
+  ['robots.txt', renderRobotsTxt(site)],
+  ['sitemap.xml', renderSitemap(site)],
+] as const)
+  if (!existsSync(join(dist, file)) || readFileSync(join(dist, file), 'utf8') !== expected)
+    problems.push(`${file} missing or not generated from package.json "homepage"`);
+
+// Icons, social image and theme script (packages/web/public): a wrong name would only be a 404.
+const manifest = JSON.parse(readFileSync(join(dist, 'manifest.webmanifest'), 'utf8')) as {
+  icons: { src: string }[];
+};
+for (const file of [
+  'favicon.svg',
+  'favicon-32.png',
+  'apple-touch-icon.png',
+  'og.png',
+  'assets/theme-init.js',
+  ...manifest.icons.map((icon) => icon.src),
+])
+  if (!existsSync(join(dist, file))) problems.push(`${file} missing`);
 
 // core's tsc output must never contain test-only code (packages/core/tsconfig.json excludes it).
 const coreDist = fileURLToPath(new URL('../../core/dist', import.meta.url));

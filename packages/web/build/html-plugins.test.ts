@@ -100,14 +100,20 @@ describe('Trusted Types directives (CLAUDE.md §6)', () => {
 describe('buildInfo', () => {
   it('replaces every version placeholder', () => {
     expect(
-      replaceBuildInfo('v%APP_VERSION% · style v%STYLE_VERSION% · v%APP_VERSION%', {
-        appVersion: '1.2.3',
-        styleVersion: 4,
-      }),
-    ).toBe('v1.2.3 · style v4 · v1.2.3');
+      replaceBuildInfo(
+        'v%APP_VERSION% · style v%STYLE_VERSION% · %DICTIONARY_VERSION% · v%APP_VERSION%',
+        {
+          appVersion: '1.2.3',
+          styleVersion: 4,
+          dictionaryVersion: '2026-12',
+        },
+      ),
+    ).toBe('v1.2.3 · style v4 · 2026-12 · v1.2.3');
   });
 
   it('runs in dev and build', () => {
-    expect(buildInfo({ appVersion: '0', styleVersion: 1 }).apply).toBeUndefined();
+    expect(
+      buildInfo({ appVersion: '0', styleVersion: 1, dictionaryVersion: '2026-12' }).apply,
+    ).toBeUndefined();
   });
 });

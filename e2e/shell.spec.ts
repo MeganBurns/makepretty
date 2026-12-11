@@ -3,7 +3,7 @@ import { CSP_POLICY, REFERRER_POLICY } from '../packages/web/build/html-plugins.
 import { expect, test } from './fixtures.ts';
 
 // Relative paths keep BASE_PATH (page.goto('/') would drop it).
-for (const path of ['./', './404.html']) {
+for (const path of ['./', './about.html', './privacy.html', './style-guide.html', './404.html']) {
   test(`${path} carries the security policy and referrer meta`, async ({ page }) => {
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
