@@ -100,6 +100,7 @@ test('a share link opens its search, as text only, with no fragment sent anywher
   await expect.poll(() => editorText(page)).toBe(text);
   await expect(status(page)).toContainText('Opened a shared search');
   await expect(page.locator('#link-banner')).toBeHidden();
+  expect(page.url(), 'the link is removed from the address bar').not.toContain('#');
   await page.getByRole('button', { name: 'Format', exact: true }).click();
   await expect(status(page)).toContainText(/Formatted|Already formatted/);
 
@@ -140,6 +141,7 @@ for (const [name, hash, expected] of [
     await expect(status(page)).toContainText(expected);
     await expect(status(page)).toHaveClass(/status-error/);
     await expect(status(page)).toContainText('ready to use');
+    expect(page.url(), 'a bad link is removed from the address bar too').not.toContain('#');
     expect(await status(page).textContent()).not.toContain(hash.slice(1, 12));
     // The example is still there and Format still works.
     expect(await editorText(page)).toContain('|stats');
@@ -204,6 +206,12 @@ test('a link pasted into the address bar later opens too', async ({ page }) => {
   );
   await expect.poll(() => editorText(page)).toBe('index=later');
   await expect(status(page)).toContainText('Opened a shared search');
+  expect(page.url()).not.toContain('#');
+});
+
+test('a fragment that is not a share link is left in the address bar', async ({ page }) => {
+  await open(page, '#section');
+  expect(page.url()).toMatch(/#section$/);
 });
 
 test.describe('Share button', () => {

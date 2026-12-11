@@ -8,6 +8,12 @@
     "outDir": ".tsbuild/tooling",
     "tsBuildInfoFile": ".tsbuild/tooling.tsbuildinfo"
   },
-  "include": ["vitest.config.ts", "playwright.config.ts", "playwright.smoke.config.ts", "e2e"],
+  "include": [
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "playwright.smoke.config.ts",
+    "e2e",
+    "packages/web/src/examples.ts"
+  ],
   "references": [{ "path": "./packages/web/tsconfig.node.json" }]
 }

@@ -74,7 +74,7 @@ that adds, moves or removes a path.
 │     ├─ src/main.ts              # entry: mounts the editor and wires the static shell's toolbar/dialogs
 │     ├─ src/styles.css           # themes as CSS custom properties
 │     ├─ src/editor/              # CodeMirror StreamLanguage + themes + hidden-char marks, built on core's lexer; palette.ts = fixed copy-as-HTML theme table
-│     ├─ src/ui/                  # toolbar, menus, settings drawer, cheat sheet, status line, copy, share popover, opening share links (export: planned, Phase 5)
+│     ├─ src/ui/                  # toolbar, menus, settings drawer, cheat sheet, status line, copy, file drops, share popover, opening share links (export: planned, Phase 5)
 │     ├─ src/copy-formats.ts      # pure copy builders: toHtml() (escape.ts + palette table), toMarkdown()
 │     ├─ src/test-support/        # test-only helpers (theme CSS parsing); not built, not in coverage
 │     ├─ src/state.ts             # single state object (text + settings)
@@ -83,6 +83,7 @@ that adds, moves or removes a path.
 │     ├─ src/cursor.ts            # keeps the cursor on the same token across Format/Minify
 │     ├─ src/examples.ts          # "Try an example" queries (our own)
 │     ├─ src/limits.ts            # editor input cap (1 MB)
+│     ├─ src/files.ts             # reads dropped/pasted files as text: size cap checked first, binary refused
 │     ├─ src/share.ts             # versioned share-link encode/decode: size caps, version → decoder map (ADR 0012)
 │     ├─ src/lz.ts                # lz-string's URI codec, ported, with a capped decoder (decompression-bomb guard, ADR 0012)
 │     ├─ src/redact.ts            # "Redact before sharing": IPs and long literals → placeholders
@@ -95,7 +96,7 @@ that adds, moves or removes a path.
 ├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt, Playwright image pin
 ├─ tests/fixtures/                # NAME.spl + hand-written NAME.formatted.spl (+ optional NAME.options.json); run by core/src/fixtures.test.ts; see its README
 ├─ e2e/                           # Playwright: functional/, smoke/, a11y, shell, no-outbound, trusted-types specs + egress fixture
-├─ e2e/xss/                       # XSS payload suite (planned, Phase 3)
+├─ e2e/xss/                       # XSS and privacy suite: payloads × input routes × outputs, plus detector self-tests
 ├─ scripts/                       # not-configured.mjs (placeholder scripts), setup-npm.sh (CI npm install)
 ├─ docs/adr/                      # design decision records (one short file per decision)
 ├─ docs/reviews/                  # dated audits and reviews
@@ -319,6 +320,8 @@ that skips. Before launch, configure it and restore `docs/later/ci-lighthouse.ym
 - Share link format: `#v1:<lz-string compressToEncodedURIComponent(JSON{t:text,o:options?})>` (implemented in `web/src/lz.ts`, output identical to lz-string 1.5.0; ADR 0012).
   **Never break an old version.** New formats get `v2:` etc., and `decode()` keeps an upgrade path for every past version.
   Share-link decoding has its own fixture tests, including old-version links.
+- Once read, a share link is removed from the address bar (`history.replaceState`), so the query doesn't linger in it.
+  Reloading therefore doesn't reopen the shared search (ADR 0012).
 
 ---
 

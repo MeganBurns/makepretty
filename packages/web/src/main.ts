@@ -10,6 +10,7 @@ import { browserStorage } from './settings.js';
 import { createStore } from './state.js';
 import { setupCheatSheet } from './ui/cheatsheet.js';
 import { setupCopy } from './ui/copy.js';
+import { setupFileDrop } from './ui/file-drop.js';
 import { readSharedLink, setupSharedLinks } from './ui/link.js';
 import { setupMenuPopover } from './ui/popover.js';
 import { setupSettingsDrawer } from './ui/settings-drawer.js';
@@ -49,6 +50,7 @@ if (container) {
   setupSettingsDrawer(store, document.getElementById('btn-settings'));
   setupToolbar({ view: editor, store, status, cheatSheet, examples: EXAMPLES });
   setupCopy(editor, status);
+  setupFileDrop({ view: editor, status, oversizeMessage: OVERSIZE_MESSAGE });
   setupShare(editor, store, status);
   setupSharedLinks(link, { view: editor, store, status });
   const copyMenu = document.getElementById('copy-menu');
