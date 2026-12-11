@@ -95,7 +95,7 @@ that adds, moves or removes a path.
 ├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt, Playwright image pin
 ├─ tests/fixtures/                # NAME.spl + hand-written NAME.formatted.spl (+ optional NAME.options.json); run by core/src/fixtures.test.ts; see its README
 ├─ e2e/                           # Playwright: functional/, smoke/, a11y, shell, no-outbound, trusted-types specs + egress fixture
-├─ e2e/xss/                       # XSS payload suite (planned, Phase 3)
+├─ e2e/xss/                       # XSS and privacy suite: payloads × input routes × outputs, plus detector self-tests
 ├─ scripts/                       # not-configured.mjs (placeholder scripts), setup-npm.sh (CI npm install)
 ├─ docs/adr/                      # design decision records (one short file per decision)
 ├─ docs/reviews/                  # dated audits and reviews
