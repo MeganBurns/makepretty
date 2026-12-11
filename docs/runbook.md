@@ -5,7 +5,8 @@ Incident steps for the live site and the supply chain. Keep each section short e
 > **Done (2026-11-26): repo renamed to makepretty** (CLAUDE.md §3 forbids "splunk" in the repo name). If it is renamed
 > again for the final name: the slug lives only in the root `package.json` `"repository"` field, so (1) rename on GitHub,
 > (2) update `package.json` `"repository"` and the `SECURITY.md` link (a test fails until they match), (3) update the
-> `SITE_URL` repo variable. `security.txt` is generated from `package.json` at build time.
+> `SITE_URL` repo variable, (4) update the site address in `package.json` `"homepage"` and the README links.
+> `security.txt`, `robots.txt`, `sitemap.xml` and the canonical links are generated from `package.json` at build time.
 
 ## Rollback
 

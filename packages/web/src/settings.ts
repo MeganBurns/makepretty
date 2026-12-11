@@ -1,8 +1,11 @@
-// User settings: the formatter options, validated on every load (CLAUDE.md §6: local storage is
+// User settings: the formatter options and the theme, validated on every load (CLAUDE.md §6: local storage is
 // untrusted input). Only settings are ever stored; query text never is (no autosave, no history).
 import { DEFAULT_FORMAT_OPTIONS, normalizeOptions, type FormatOptions } from '@makepretty/core';
 
-export type Settings = Readonly<FormatOptions>;
+export type Theme = 'system' | 'light' | 'dark';
+
+/** `theme` is about this browser only: it never goes into a share link (see pickOptions). */
+export type Settings = Readonly<FormatOptions & { theme: Theme }>;
 
 export const SETTINGS_KEY = 'makepretty:settings';
 const SETTINGS_VERSION = 1;
@@ -13,14 +16,27 @@ export interface SettingsStorage {
   setItem(key: string, value: string): void;
 }
 
+export function normalizeTheme(value: unknown): Theme {
+  return value === 'light' || value === 'dark' ? value : 'system';
+}
+
+/** Fresh, frozen, valid settings from any input. Reads own keys only; never throws. */
+export function normalizeSettings(input: unknown): Settings {
+  const theme: unknown =
+    typeof input === 'object' && input !== null && Object.hasOwn(input, 'theme')
+      ? (input as { theme: unknown }).theme
+      : undefined;
+  return Object.freeze({ ...normalizeOptions(input), theme: normalizeTheme(theme) });
+}
+
 export function defaultSettings(): Settings {
-  return Object.freeze(normalizeOptions(undefined));
+  return normalizeSettings(undefined);
 }
 
 /**
  * Turns whatever is in storage into valid settings. Never throws. Anything that isn't a plain
  * object with the right version gives the defaults; each known key is then checked on its own
- * (core's normalizeOptions reads own keys only). The result is a fresh literal, never the parsed
+ * (own keys only). The result is a fresh literal, never the parsed
  * object, so keys like `__proto__` or `constructor` can't reach it.
  */
 export function parseSettings(raw: string | null): Settings {
@@ -37,7 +53,7 @@ export function parseSettings(raw: string | null): Settings {
   if (!Object.hasOwn(parsed, 'v') || (parsed as { v: unknown }).v !== SETTINGS_VERSION) {
     return defaultSettings();
   }
-  return Object.freeze(normalizeOptions(parsed));
+  return normalizeSettings(parsed);
 }
 
 const OPTION_KEYS = Object.keys(DEFAULT_FORMAT_OPTIONS) as (keyof FormatOptions)[];
@@ -48,7 +64,7 @@ const OPTION_KEYS = Object.keys(DEFAULT_FORMAT_OPTIONS) as (keyof FormatOptions)
  * when its value is already valid exactly as given, so an out-of-range width is dropped rather than
  * clamped. Unknown keys, `__proto__` and `constructor` never get through. Never throws.
  */
-export function pickOptions(input: unknown): Partial<Settings> {
+export function pickOptions(input: unknown): Partial<FormatOptions> {
   const picked: Partial<Record<keyof FormatOptions, unknown>> = {};
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return {};
   for (const key of OPTION_KEYS) {
@@ -56,11 +72,11 @@ export function pickOptions(input: unknown): Partial<Settings> {
     const value: unknown = (input as Record<string, unknown>)[key];
     if (normalizeOptions({ [key]: value })[key] === value) picked[key] = value;
   }
-  return picked as Partial<Settings>;
+  return picked as Partial<FormatOptions>;
 }
 
 export function serializeSettings(settings: Settings): string {
-  const s = normalizeOptions(settings);
+  const s = normalizeSettings(settings);
   return JSON.stringify({
     v: SETTINGS_VERSION,
     indent: s.indent,
@@ -68,6 +84,7 @@ export function serializeSettings(settings: Settings): string {
     keywordCase: s.keywordCase,
     breakLongLists: s.breakLongLists,
     printWidth: s.printWidth,
+    theme: s.theme,
   });
 }
 

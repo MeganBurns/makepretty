@@ -52,11 +52,16 @@ const TOKEN_VARS = [
 ];
 
 const light = extractVars(extractThemeBlock(css, 'light'), {});
-const dark = extractVars(extractThemeBlock(css, 'dark'), light);
+const dark = extractVars(extractThemeBlock(css, 'light'), {}, 'dark');
 const highContrast = extractVars(extractThemeBlock(css, 'high-contrast'), light);
 const colourblind = extractVars(extractThemeBlock(css, 'colourblind'), light);
 
 describe('theme token colours meet WCAG AA (4.5:1) against their own background', () => {
+  it('reads different colours for light and dark', () => {
+    expect(light['bg']).toBe('#ffffff');
+    expect(dark['bg']).toBe('#141519');
+  });
+
   it('found all four theme blocks with a --bg and every --tok-* variable', () => {
     for (const theme of [light, dark, highContrast, colourblind]) {
       expect(theme['bg']).toMatch(/^#[0-9a-fA-F]{6}$/);

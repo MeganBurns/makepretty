@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About — makepretty</title>
+    <meta
+      name="description"
+      content="makepretty is a free, open-source formatter and syntax highlighter for Splunk SPL searches. It runs entirely in your browser."
+    />
+    <!-- site:head -->
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <p class="site-name">
+        <a href="%BASE_URL%"><span aria-hidden="true">| </span>makepretty</a>
+      </p>
+      <span class="toolbar-tagline"
+        >Format and highlight Splunk® SPL searches, right in your browser</span
+      >
+    </header>
+    <main class="prose">
+      <h1>About</h1>
+
+      <p>
+        makepretty is a free formatter and syntax highlighter for SPL, the search language used by
+        Splunk® software. Paste a messy search, press <strong>Format</strong>, and copy it back
+        clean. <a href="%BASE_URL%">Open the formatter</a>.
+      </p>
+      <h2>What it won't do</h2>
+      <ul>
+        <li>
+          <strong>Change what your search means.</strong> Formatting changes only the spacing, plus
+          the case of a few keywords if you ask for it. Every result is checked against your
+          original, and if the check fails you get your original back with a message.
+        </li>
+        <li>
+          <strong>Send your search anywhere.</strong> There is no server to send it to. See
+          <a href="%BASE_URL%privacy.html">Privacy</a>.
+        </li>
+        <li>
+          <strong>Run searches.</strong> It never connects to a Splunk instance, so it can't tell
+          you whether a search works or what it returns.
+        </li>
+      </ul>
+      <h2>Who makes it</h2>
+      <p>
+        It is a volunteer project, open source under the MIT license. The
+        <a href="%REPO_URL%">code is on GitHub</a>, where you can also
+        <a href="%REPO_URL%/issues">report a problem</a>.
+      </p>
+      <h2>Not affiliated with Splunk</h2>
+      <p>
+        makepretty is an independent project. It is not affiliated with or endorsed by Splunk LLC or
+        Cisco. Splunk is a trademark or registered trademark of Splunk LLC in the United States and
+        other countries.
+      </p>
+    </main>
+    <!-- site:footer -->
+  </body>
+</html>

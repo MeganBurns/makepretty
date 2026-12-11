@@ -5,6 +5,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import LZString from 'lz-string';
 import { test as base, expect } from '../fixtures.ts';
+import { firePaste } from '../paste.ts';
 import type { Payload } from './payloads.ts';
 
 export { expect };
@@ -84,15 +85,64 @@ function installWatchers(): void {
   }
 }
 
-/** Requests the site itself makes: the page and its hashed assets, never with a query string. */
-function isOwnRequest(raw: string, siteURL: string): boolean {
+/**
+ * Playwright can give tests clipboard access in Chromium only. Elsewhere, what the app copies goes
+ * into this stand-in, which the test then reads: the payloads still go through all of the app's own
+ * copying code, just not through the browser's clipboard.
+ */
+function installClipboardStandIn(): void {
+  let held: Record<string, Blob> = {};
+  const text = (value: string): Blob => new Blob([value], { type: 'text/plain' });
+  const item = (): { types: string[]; getType: (type: string) => Promise<Blob> } => {
+    const now = held;
+    return {
+      types: Object.keys(now),
+      getType: (type) => Promise.resolve(now[type]!),
+    };
+  };
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: (value: string) => {
+        held = { 'text/plain': text(value) };
+        return Promise.resolve();
+      },
+      readText: () => (held['text/plain'] ?? text('')).text(),
+      write: async ([first]: ClipboardItem[]) => {
+        const next: Record<string, Blob> = {};
+        for (const type of first!.types) next[type] = await first!.getType(type);
+        held = next;
+      },
+      read: () => Promise.resolve([item()]),
+    },
+  });
+}
+
+/** The icons and manifest named in the page's <head>: which of them a browser fetches varies. */
+const HEAD_FILES = [
+  'favicon.svg',
+  'favicon-32.png',
+  'apple-touch-icon.png',
+  'manifest.webmanifest',
+  'icon-192.png',
+  'icon-512.png',
+  'icon-maskable-512.png',
+];
+
+/**
+ * Requests the site itself makes: the page, its assets and icons, only ever read (GET or HEAD) and
+ * never with a query string.
+ */
+function isOwnRequest(method: string, raw: string, siteURL: string): boolean {
+  if (method !== 'GET' && method !== 'HEAD') return false;
   const url = new URL(raw);
   if (url.protocol === 'about:') return true;
   const site = new URL(siteURL);
   if (url.origin !== site.origin || url.search !== '') return false;
   if (url.pathname === '/favicon.ico') return true; // the browser's own request
   if (!url.pathname.startsWith(site.pathname)) return false;
-  return /^(index\.html|assets\/[\w.-]+)?$/.test(url.pathname.slice(site.pathname.length));
+  const file = url.pathname.slice(site.pathname.length);
+  return HEAD_FILES.includes(file) || /^(index\.html|assets\/[\w.-]+)?$/.test(file);
 }
 
 export const test = base.extend<{ guard: Guard }>({
@@ -100,12 +150,16 @@ export const test = base.extend<{ guard: Guard }>({
   // 1 MB documents. A failure names its payload, and CI's one retry records a trace.
   trace: ['on-first-retry', { scope: 'worker' }],
   guard: [
-    async ({ context, egress, baseURL }, use) => {
+    async ({ context, egress, baseURL, browserName }, use) => {
       const site = baseURL!;
       const found: string[] = [];
-      await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
-        origin: new URL(site).origin,
-      });
+      if (browserName === 'chromium') {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+          origin: new URL(site).origin,
+        });
+      } else {
+        await context.addInitScript(installClipboardStandIn);
+      }
       await context.exposeBinding('__xssReport', (_source, entry: string) => {
         found.push(entry);
       });
@@ -116,8 +170,16 @@ export const test = base.extend<{ guard: Guard }>({
       });
       context.on('weberror', (e) => found.push(`page error: ${e.error().message}`));
       context.on('request', (req) => {
-        if (!isOwnRequest(req.url(), site)) found.push(`request ${req.method()} ${req.url()}`);
+        if (!isOwnRequest(req.method(), req.url(), site))
+          found.push(`request ${req.method()} ${req.url()}`);
       });
+
+      // The site never opens a WebSocket. Playwright doesn't report them as requests.
+      const watchSockets = (p: Page): void => {
+        p.on('websocket', (ws) => found.push(`websocket ${ws.url()}`));
+      };
+      context.pages().forEach(watchSockets);
+      context.on('page', watchSockets);
 
       const drain = async (page: Page): Promise<string[]> => {
         // Two turns of the event loop, so observers and error handlers have run and reported.
@@ -222,13 +284,7 @@ export async function clearEditor(page: Page): Promise<void> {
 /** Replaces the editor text with a script-made paste: quick, for tests about something else. */
 export async function setText(page: Page, flavours: Record<string, string>): Promise<void> {
   await selectAll(page);
-  await page.locator('.cm-content').evaluate((el, data) => {
-    const clipboardData = new DataTransfer();
-    for (const [type, value] of Object.entries(data)) clipboardData.setData(type, value);
-    el.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-    );
-  }, flavours);
+  await firePaste(page.locator('.cm-content'), { flavours });
 }
 
 /** A second tab, for a hostile page to copy from or for rendering copied HTML. */

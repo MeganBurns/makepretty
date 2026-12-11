@@ -21,7 +21,6 @@ import {
 } from './harness.ts';
 import { fitsInLink, PAYLOAD_GROUPS, PAYLOADS } from './payloads.ts';
 
-test.skip(({ browserName }) => browserName !== 'chromium', 'clipboard permissions: Chromium only');
 test.beforeEach(() => test.setTimeout(90_000));
 
 /** The only things the status line may say after Format or Minify: fixed text, never the query. */
@@ -85,16 +84,19 @@ for (const group of PAYLOAD_GROUPS) {
     });
   });
 
-  test(`copy as text and Markdown: ${group}`, async ({ page, guard }) => {
+  test(`copy as text and Markdown: ${group}`, async ({ page, guard, browserName }) => {
     await openApp(page);
     await forEachPayload(payloads, async ({ name, text }) => {
       await setText(page, { 'text/plain': text });
       expectSameText(await editorText(page), text, `${name}: Copy`);
 
-      await clearClipboard(page);
-      await selectAll(page);
-      await page.keyboard.press('ControlOrMeta+C');
-      expectSameText(await copiedText(page), text, `${name}: Ctrl+C`);
+      // The browser's own copy needs the real clipboard, which tests can read in Chromium only.
+      if (browserName === 'chromium') {
+        await clearClipboard(page);
+        await selectAll(page);
+        await page.keyboard.press('ControlOrMeta+C');
+        expectSameText(await copiedText(page), text, `${name}: Ctrl+C`);
+      }
 
       await clearClipboard(page);
       await press(page, 'btn-copy-markdown');

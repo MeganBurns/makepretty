@@ -46,4 +46,4 @@ stuck step could run for up to 6 hours.
   monitoring for container jobs, record that here. It still runs either way.
 - If `--user 1001` turns out to break a step, the fallback is root with `HOME=/root` (Playwright's
   documented alternative). Record the switch here.
-- Firefox/WebKit (parked, `docs/later/README.md`) need no install step either: the image has all three browsers.
+- Firefox/WebKit need no install step either: the image has all three browsers.

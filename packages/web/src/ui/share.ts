@@ -3,10 +3,10 @@
 // search, offers "Redact before sharing" with a list of what changed, and warns about very long
 // links. The page never writes the link into its own URL, and never navigates or reloads.
 // Everything from the query is shown with textContent only.
+import type { FormatOptions } from '@makepretty/core';
 import type { EditorView } from '@codemirror/view';
 import { redact, type Redaction } from '../redact.js';
 import { encodeShare, LONG_LINK_CHARS } from '../share.js';
-import type { Settings } from '../settings.js';
 import type { Store } from '../state.js';
 import { setupMenuPopover } from './popover.js';
 import type { Status } from './status.js';
@@ -46,7 +46,7 @@ export function longLinkMessage(length: number): string {
 
 export async function shareFlow(
   text: string,
-  settings: Settings,
+  settings: FormatOptions,
   redactOn: boolean,
   env: ShareEnv,
 ): Promise<ShareOutcome> {

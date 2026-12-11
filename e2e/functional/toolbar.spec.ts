@@ -5,6 +5,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures.ts';
+import { pasteText } from '../paste.ts';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const SETTINGS_KEY = 'makepretty:settings';
@@ -19,20 +20,6 @@ async function editorText(page: Page): Promise<string> {
   if ((await page.locator('.cm-content .cm-placeholder').count()) > 0) return '';
   const lines = await page.locator('.cm-content .cm-line').allTextContents();
   return lines.join('\n');
-}
-
-/** Replaces the editor text with a plain-text paste (as a user would). */
-async function pasteText(page: Page, text: string): Promise<void> {
-  const content = page.locator('.cm-content');
-  await content.click();
-  await page.keyboard.press('ControlOrMeta+A');
-  await content.evaluate((el, t) => {
-    const data = new DataTransfer();
-    data.setData('text/plain', t);
-    el.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, text);
 }
 
 const MESSY = 'index=web   |stats count by host|sort - count';

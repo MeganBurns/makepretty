@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Style guide — makepretty</title>
+    <meta
+      name="description"
+      content="How makepretty formats Splunk SPL searches: pipes, subsearches, long eval and stats lists, comments and formatting options."
+    />
+    <!-- site:head -->
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <p class="site-name">
+        <a href="%BASE_URL%"><span aria-hidden="true">| </span>makepretty</a>
+      </p>
+      <span class="toolbar-tagline"
+        >Format and highlight Splunk® SPL searches, right in your browser</span
+      >
+    </header>
+    <main class="prose">
+      <h1>Style guide</h1>
+
+      <p>
+        How makepretty lays out a search (style version %STYLE_VERSION%). Teams keep searches in
+        Git, so any change to the layout gets a new version number. The
+        <a href="%REPO_URL%/blob/main/docs/style-guide.md">full style guide</a>
+        covers every case.
+      </p>
+      <h2>The main rule</h2>
+      <p>
+        The formatter never adds, removes or reorders anything in your search. It only changes the
+        space <em>between</em> things, and only where that can't change the meaning. If you wrote
+        <code>host,uri_path</code> without a space, it stays that way.
+      </p>
+      <p>
+        Strings, regular expressions, comments, macros and dashboard tokens like
+        <code>$time$</code> are copied exactly as written.
+      </p>
+      <h2>One command per line</h2>
+      <p>Each <code>|</code> starts a new line.</p>
+      <p>Before:</p>
+      <pre data-example="before">
+index=web sourcetype=access_combined status&gt;=500   |  stats count by host,uri_path|sort -count | head 10</pre>
+      <p>After:</p>
+      <pre data-example="after">
+index=web sourcetype=access_combined status&gt;=500
+| stats count by host,uri_path
+| sort -count
+| head 10</pre>
+      <h2>Subsearches</h2>
+      <p>
+        A short subsearch with one command stays on its line. A longer one becomes an indented
+        block.
+      </p>
+      <p>Before:</p>
+      <pre data-example="before">
+index=auth action=failure [search index=threat_intel | where score&gt;80 | fields src_ip] | stats count by user [| inputlookup vip_users.csv]</pre>
+      <p>After:</p>
+      <pre data-example="after">
+index=auth action=failure
+    [ search index=threat_intel
+    | where score&gt;80
+    | fields src_ip ]
+| stats count by user [| inputlookup vip_users.csv]</pre>
+      <h2>Long lists</h2>
+      <p>
+        When a command is wider than the line width, <code>eval</code> and <code>stats</code>-style
+        lists break after each comma that had a space after it. <code>case()</code> keeps each
+        condition with its value.
+      </p>
+      <p>Before:</p>
+      <pre data-example="before">
+| eval severity=case(status&gt;=500, "critical", status&gt;=400, "warning", status&gt;=300, "notice", true(), "ok"), duration_s=round(duration_ms/1000, 2), is_slow=if(duration_s&gt;5, "yes", "no")</pre>
+      <p>After:</p>
+      <pre data-example="after">
+| eval severity=case(status&gt;=500, "critical",
+        status&gt;=400, "warning",
+        status&gt;=300, "notice",
+        true(), "ok"),
+    duration_s=round(duration_ms/1000, 2),
+    is_slow=if(duration_s&gt;5, "yes", "no")</pre>
+      <h2>Long commands</h2>
+      <p>
+        A long command also breaks before <code>where</code>, <code>by</code> and <code>over</code>,
+        and in <code>tstats</code> before <code>from</code>.
+      </p>
+      <p>Before:</p>
+      <pre data-example="before">
+| tstats summariesonly=true count, dc(All_Traffic.dest_port) as port_count from datamodel=Network_Traffic.All_Traffic where All_Traffic.action=blocked by All_Traffic.src_ip, All_Traffic.dest_ip</pre>
+      <p>After:</p>
+      <pre data-example="after">
+| tstats summariesonly=true count,
+    dc(All_Traffic.dest_port) as port_count
+    from datamodel=Network_Traffic.All_Traffic
+    where All_Traffic.action=blocked
+    by All_Traffic.src_ip, All_Traffic.dest_ip</pre>
+      <h2>Options</h2>
+      <p>Change these in Settings on the formatter page.</p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Option</th>
+            <th scope="col">Choices</th>
+            <th scope="col">Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Indent</th>
+            <td>2 spaces, 4 spaces, tab</td>
+            <td>4 spaces</td>
+          </tr>
+          <tr>
+            <th scope="row">Pipe position</th>
+            <td>Start of line, end of line</td>
+            <td>Start of line</td>
+          </tr>
+          <tr>
+            <th scope="row">Keyword case (by, as, over, where)</th>
+            <td>Keep as written, UPPERCASE, lowercase</td>
+            <td>Keep as written</td>
+          </tr>
+          <tr>
+            <th scope="row">Break long lists</th>
+            <td>On, off</td>
+            <td>On</td>
+          </tr>
+          <tr>
+            <th scope="row">Line width</th>
+            <td>20–1000</td>
+            <td>100</td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>When it won't format</h2>
+      <p>You get your original search back, with a message, when:</p>
+      <ul>
+        <li>brackets or parentheses don't match, or are nested more than 50 deep;</li>
+        <li>the search has too many problems to format safely;</li>
+        <li>
+          the safety check finds that the result doesn't match your original. That would be a bug,
+          so please report it.
+        </li>
+      </ul>
+    </main>
+    <!-- site:footer -->
+  </body>
+</html>

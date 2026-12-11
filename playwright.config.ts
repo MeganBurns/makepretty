@@ -1,5 +1,5 @@
 // Playwright for the e2e suite (CLAUDE.md §11). Runs against `vite preview` of the EXISTING
-// packages/web/dist (build first), never the dev server. CI runs `--project=chromium` only.
+// packages/web/dist (build first), never the dev server. CI runs one job per project.
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';

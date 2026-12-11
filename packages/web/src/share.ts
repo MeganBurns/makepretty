@@ -9,9 +9,14 @@
 //
 // Never break an old link: every version that was ever published keeps its decoder in DECODERS,
 // unchanged. A new format gets a new version (v2, …) and its own entry.
-import { DEFAULT_FORMAT_OPTIONS, findHiddenChars, type HiddenCharMatch } from '@makepretty/core';
+import {
+  DEFAULT_FORMAT_OPTIONS,
+  findHiddenChars,
+  type FormatOptions,
+  type HiddenCharMatch,
+} from '@makepretty/core';
 import { compressToURI, decompressFromURI } from './lz.js';
-import { pickOptions, type Settings } from './settings.js';
+import { pickOptions } from './settings.js';
 
 /** Decompressed JSON cap: 100 KB, counted in UTF-16 code units (CLAUDE.md §6 "Limits"). */
 export const MAX_SHARE_JSON_CHARS = 102_400;
@@ -32,7 +37,7 @@ export type DecodeResult =
   | {
       readonly kind: 'ok';
       readonly text: string;
-      readonly options: Partial<Settings>;
+      readonly options: Partial<FormatOptions>;
       readonly hiddenChars: readonly HiddenCharMatch[];
     }
   | { readonly kind: 'error'; readonly code: ShareErrorCode };
@@ -58,12 +63,12 @@ export type EncodeResult =
  * Builds `#v1:…` for `text`. The options go in only when they differ from the defaults, so a
  * link made with default settings is as short as it can be.
  */
-export function encodeShare(text: string, options?: Settings): EncodeResult {
+export function encodeShare(text: string, options?: FormatOptions): EncodeResult {
   if (text === '') return { ok: false, reason: 'empty' };
-  const payload: { t: string; o?: Partial<Settings> } = { t: text };
+  const payload: { t: string; o?: Partial<FormatOptions> } = { t: text };
   if (options) {
     const o = pickOptions(options);
-    const differs = (Object.keys(o) as (keyof Settings)[]).some(
+    const differs = (Object.keys(o) as (keyof FormatOptions)[]).some(
       (k) => o[k] !== DEFAULT_FORMAT_OPTIONS[k],
     );
     if (differs) payload.o = o;
@@ -103,7 +108,7 @@ function decodeV1(payload: string): DecodeResult {
   const t: unknown = Object.hasOwn(parsed, 't') ? (parsed as { t: unknown }).t : undefined;
   if (typeof t !== 'string') return error('corrupt');
   if (t === '') return error('empty');
-  let options: Partial<Settings> = {};
+  let options: Partial<FormatOptions> = {};
   if (Object.hasOwn(parsed, 'o')) {
     const o: unknown = (parsed as { o: unknown }).o;
     if (typeof o !== 'object' || o === null || Array.isArray(o)) return error('corrupt');
@@ -152,7 +157,7 @@ export function describeHiddenChars(matches: readonly HiddenCharMatch[]): string
 }
 
 /** Status line text after a share link opened. */
-export function loadedMessage(options: Partial<Settings>): string {
+export function loadedMessage(options: Partial<FormatOptions>): string {
   return Object.keys(options).length > 0
     ? 'Opened a shared search. Its formatting settings apply to this page only: open Settings to keep them.'
     : 'Opened a shared search. Press Format to tidy it.';
