@@ -74,7 +74,7 @@ that adds, moves or removes a path.
 │     ├─ src/main.ts              # entry: mounts the editor and wires the static shell's toolbar/dialogs
 │     ├─ src/styles.css           # themes as CSS custom properties
 │     ├─ src/editor/              # CodeMirror StreamLanguage + themes + hidden-char marks, built on core's lexer; palette.ts = fixed copy-as-HTML theme table
-│     ├─ src/ui/                  # toolbar, menus, settings drawer, cheat sheet, status line, copy, share popover, opening share links (export: planned, Phase 5)
+│     ├─ src/ui/                  # toolbar, menus, settings drawer, cheat sheet, status line, copy, file drops, share popover, opening share links (export: planned, Phase 5)
 │     ├─ src/copy-formats.ts      # pure copy builders: toHtml() (escape.ts + palette table), toMarkdown()
 │     ├─ src/test-support/        # test-only helpers (theme CSS parsing); not built, not in coverage
 │     ├─ src/state.ts             # single state object (text + settings)
@@ -83,6 +83,7 @@ that adds, moves or removes a path.
 │     ├─ src/cursor.ts            # keeps the cursor on the same token across Format/Minify
 │     ├─ src/examples.ts          # "Try an example" queries (our own)
 │     ├─ src/limits.ts            # editor input cap (1 MB)
+│     ├─ src/files.ts             # reads dropped/pasted files as text: size cap checked first, binary refused
 │     ├─ src/share.ts             # versioned share-link encode/decode: size caps, version → decoder map (ADR 0012)
 │     ├─ src/lz.ts                # lz-string's URI codec, ported, with a capped decoder (decompression-bomb guard, ADR 0012)
 │     ├─ src/redact.ts            # "Redact before sharing": IPs and long literals → placeholders

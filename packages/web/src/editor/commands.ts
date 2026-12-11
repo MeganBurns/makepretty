@@ -51,6 +51,24 @@ export function replaceDocument(view: EditorView, text: string): void {
   });
 }
 
+/** Inserts `text` at `pos`, or (no `pos`) in place of the selection, as one undoable step. */
+export function insertText(
+  view: EditorView,
+  text: string,
+  userEvent: 'input.drop' | 'input.paste',
+  pos?: number,
+): void {
+  const { state } = view;
+  const annotations = isolateHistory.of('full');
+  if (pos === undefined) {
+    view.dispatch(state.replaceSelection(text), { userEvent, annotations, scrollIntoView: true });
+    return;
+  }
+  const changes = state.changes({ from: pos, insert: text });
+  const selection = { anchor: changes.mapPos(pos, -1), head: changes.mapPos(pos, 1) };
+  view.dispatch({ changes, selection, userEvent, annotations });
+}
+
 /** Selects [from, to) (clamped to the document) and focuses the editor. */
 export function revealRange(view: EditorView, from: number, to: number): void {
   const len = view.state.doc.length;
