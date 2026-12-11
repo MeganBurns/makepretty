@@ -1,7 +1,7 @@
 // Opening a share link (CLAUDE.md §6, §9): the decoded text goes into the editor as text only, the
 // link's formatting options apply to this page only, and hidden/look-alike characters get a banner.
-// Problems go to the status line with fixed text that never quotes the link. Nothing here navigates,
-// reloads or writes the URL.
+// Problems go to the status line with fixed text that never quotes the link. Once read, the link is
+// removed from the address bar, so the search doesn't linger there. Nothing here navigates or reloads.
 import type { EditorView } from '@codemirror/view';
 import { replaceDocument } from '../editor/commands.js';
 import {
@@ -14,9 +14,21 @@ import {
 import type { Store } from '../state.js';
 import type { Status } from './status.js';
 
-/** Decodes the page's own fragment. Call before mounting the editor, to use the text as its start. */
+/**
+ * Decodes the page's own fragment, then removes it from the address bar: a share link, even a
+ * damaged one, holds query text. Other fragments are left alone. Call before mounting the editor, to
+ * use the text as its start.
+ */
 export function readSharedLink(): DecodeResult {
-  return decodeShare(location.hash);
+  const result = decodeShare(location.hash);
+  if (result.kind !== 'none') {
+    try {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    } catch {
+      // The browser refused (e.g. rate-limited): the search still opens, with the link left in place.
+    }
+  }
+  return result;
 }
 
 export interface LinkDeps {

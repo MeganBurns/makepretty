@@ -50,3 +50,7 @@ A cap on the encoded length can't fix this. A link for 100 KB of hard-to-compres
 - One more devDependency (+1 package). It has no install scripts and never ships.
 - CLAUDE.md's "allowed runtime deps" still lists `lz-string`, so switching to the package later
   wouldn't need a new ADR. It would need a decoder cap that lz-string doesn't offer, though.
+- Added 2026-12-11 (step 3.4): once read, a link is removed from the address bar with
+  `history.replaceState`, so the search isn't exposed by a screen share or a copied URL. The cost is
+  that reloading or bookmarking the page doesn't keep the shared search; the original link still does.
+  The browser may still keep the original link in its own history, which a page can't control.

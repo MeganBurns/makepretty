@@ -319,6 +319,8 @@ that skips. Before launch, configure it and restore `docs/later/ci-lighthouse.ym
 - Share link format: `#v1:<lz-string compressToEncodedURIComponent(JSON{t:text,o:options?})>` (implemented in `web/src/lz.ts`, output identical to lz-string 1.5.0; ADR 0012).
   **Never break an old version.** New formats get `v2:` etc., and `decode()` keeps an upgrade path for every past version.
   Share-link decoding has its own fixture tests, including old-version links.
+- Once read, a share link is removed from the address bar (`history.replaceState`), so the query doesn't linger in it.
+  Reloading therefore doesn't reopen the shared search (ADR 0012).
 
 ---
 
