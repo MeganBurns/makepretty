@@ -25,7 +25,7 @@ test.beforeEach(() => test.setTimeout(90_000));
 
 /** The only things the status line may say after Format or Minify: fixed text, never the query. */
 const FIXED_STATUS =
-  /^(Formatted\. Press Ctrl\+Z \(⌘Z on a Mac\) to undo\.|Minified\. Press Ctrl\+Z \(⌘Z on a Mac\) to undo\.|Already formatted: nothing changed\.|Already on one line: nothing changed\.|Not formatted: (the brackets or parentheses don't balance, or nesting is too deep|too many problems to format safely)\. Your text was left unchanged\.|Couldn't format safely — please report this query\. Your text was left unchanged\.)$/;
+  /^(Formatted\. Press Ctrl\+Z \(⌘Z on a Mac\) to undo\.|Minified\. Press Ctrl\+Z \(⌘Z on a Mac\) to undo\.|Already formatted: nothing changed\.|Already on one line: nothing changed\.|Not formatted: (the brackets or parentheses don't balance, or nesting is too deep|too many problems to format safely)\. Your text was left unchanged\.|Couldn't format safely — please report this query\. Your text was left unchanged\.|The result would be longer than 1,000,000 characters \(about 1 MB\), the most this page handles, so it wasn't applied\. Your text was left unchanged\.)$/;
 
 const isLong = (text: string): boolean => text.length > 5_000;
 

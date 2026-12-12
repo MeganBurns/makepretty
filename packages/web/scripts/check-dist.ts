@@ -1,5 +1,6 @@
 // Post-build check of packages/web/dist (CLAUDE.md §6): every HTML file carries the exact security
-// policy and referrer <meta> tags (Trusted Types required, allowing exactly the §6 policy names), has
+// policy and referrer <meta> tags (Trusted Types required, allowing exactly the §6 policy names) before
+// anything that loads, has
 // the footer disclaimer, no inline scripts or event-handler attributes, loads nothing from elsewhere
 // and only references assets under the configured base path; icons, robots.txt and sitemap.xml exist; and security.txt was generated from package.json.
 // Also checks that core's compiled output (packages/core/dist, built by the root `tsc -b` just before
@@ -11,7 +12,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CSP_POLICY, REFERRER_POLICY, trustedTypesProblems } from '../build/html-plugins.ts';
+import {
+  CSP_POLICY,
+  cspOrderProblems,
+  REFERRER_POLICY,
+  trustedTypesProblems,
+} from '../build/html-plugins.ts';
 import { repoUrl, SECURITY_TXT_PATH, securityTxtContent } from '../build/security-txt.ts';
 import { INDEXED_PAGES, renderRobotsTxt, renderSitemap, siteUrl } from '../build/site-html.ts';
 
@@ -47,6 +53,8 @@ for (const file of htmlFiles) {
     if (content !== CSP_POLICY) fail('security policy differs from CLAUDE.md §6');
     for (const p of trustedTypesProblems(content)) fail(p);
   }
+
+  for (const p of cspOrderProblems(html)) fail(p);
 
   const referrer = metas.filter((t) => attr(t, 'name') === 'referrer');
   if (referrer.length !== 1 || attr(referrer[0] ?? '', 'content') !== REFERRER_POLICY)

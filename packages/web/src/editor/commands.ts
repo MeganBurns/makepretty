@@ -4,8 +4,9 @@ import { EditorState, StateField, type Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type { FormatDiagnostic, FormatResult } from '@makepretty/core';
 import { mapOffset } from '../cursor.js';
+import { MAX_EDITOR_CHARS } from '../limits.js';
 
-/** userEvent for whole-document replacements we make ourselves (exempt from the input cap). */
+/** userEvent for Format/Minify replacing the whole document (capped like any edit: see applyTransform). */
 export const FORMAT_EVENT = 'input.format';
 export const EXAMPLE_EVENT = 'input.example';
 
@@ -13,22 +14,27 @@ export type TransformOutcome =
   | { readonly kind: 'empty' }
   | { readonly kind: 'unchanged' }
   | { readonly kind: 'changed' }
+  | { readonly kind: 'tooLarge' }
   | { readonly kind: 'refused'; readonly diagnostic: FormatDiagnostic | undefined };
 
 /**
  * Runs `transform` (format or minify) on the whole document. On success, replaces the document in
  * one transaction, isolated in the undo history so one Ctrl+Z restores the exact previous text, and
- * keeps the cursor on the same token. On refusal, the document is left untouched.
+ * keeps the cursor on the same token. On refusal, the document is left untouched. So is it when the
+ * result would be longer than `max` (CLAUDE.md §6: the 1 MB editor cap applies to our own output too;
+ * indentation can make formatted text much longer than its input, audit 2026-12 #4).
  */
 export function applyTransform(
   view: EditorView,
   transform: (text: string) => FormatResult,
+  max: number = MAX_EDITOR_CHARS,
 ): TransformOutcome {
   const before = view.state.doc.toString();
   if (before.trim() === '') return { kind: 'empty' };
   const result = transform(before);
   if (!result.formatted) return { kind: 'refused', diagnostic: result.diagnostics[0] };
   if (result.text === before) return { kind: 'unchanged' };
+  if (result.text.length > max && result.text.length > before.length) return { kind: 'tooLarge' };
   const head = mapOffset(before, result.text, view.state.selection.main.head);
   view.dispatch({
     changes: { from: 0, to: before.length, insert: result.text },
@@ -99,12 +105,13 @@ export function revealRange(view: EditorView, from: number, to: number): void {
 
 /**
  * Rejects edits that would grow the document past `max` characters (CLAUDE.md §6) and calls
- * `onReject`. Shrinking edits are always allowed, and so is our own formatter output.
+ * `onReject`. Shrinking edits are always allowed. Format/Minify output is checked first by
+ * applyTransform (with its own message); this is the backstop.
  */
 export function inputCap(max: number, onReject: () => void): Extension {
   return EditorState.transactionFilter.of((tr) => {
     if (!tr.docChanged || tr.newDoc.length <= max) return tr;
-    if (tr.newDoc.length <= tr.startState.doc.length || tr.isUserEvent(FORMAT_EVENT)) return tr;
+    if (tr.newDoc.length <= tr.startState.doc.length) return tr;
     onReject();
     return [];
   });
