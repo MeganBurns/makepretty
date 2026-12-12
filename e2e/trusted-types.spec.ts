@@ -153,7 +153,6 @@ test('normal use (type, paste, highlight, hidden characters) causes no violation
 
   // Hidden characters: zero-width space, bidi override, full-width pipe, plus the hover tooltip.
   await page.keyboard.press('ControlOrMeta+End');
-  // The bidi override goes last: it visually reverses the rest of its line, moving the hover target.
   await content.pressSequentially(' \uFF5C stats count a\u200Bb c\u202Ed');
   const flagged = page.locator('.cm-hidden-char');
   await expect(flagged).toHaveCount(3);

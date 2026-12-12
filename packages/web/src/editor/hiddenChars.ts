@@ -1,9 +1,20 @@
 // Hidden/look-alike character warnings (CLAUDE.md §6, "Trojan Source"): visible, never silent.
 // Detection itself lives in @makepretty/core (pure text scan, reusable by a future CLI or the
 // step-4 "fix" button); this module only turns matches into CM6 decorations and a tooltip.
-import { RangeSetBuilder, StateField, type Extension } from '@codemirror/state';
-import { Decoration, type DecorationSet, EditorView, hoverTooltip } from '@codemirror/view';
-import { findHiddenChars, type HiddenCharMatch } from '@makepretty/core';
+// Invisible characters (zero-width, bidi controls) get an extra class: styles.css gives them a
+// visible box through a pseudo-element (not part of the text) and isolates their bidi effect, so a
+// direction override can't reorder the text around it. The same tooltip opens on hover and when the
+// cursor sits next to a mark, so keyboard users reach it too.
+import { RangeSetBuilder, StateField, type EditorState, type Extension } from '@codemirror/state';
+import {
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  hoverTooltip,
+  showTooltip,
+  type Tooltip,
+} from '@codemirror/view';
+import { findHiddenChars, isInvisible, type HiddenCharMatch } from '@makepretty/core';
 
 interface HiddenCharState {
   readonly matches: readonly HiddenCharMatch[];
@@ -31,7 +42,9 @@ export function build(doc: string): HiddenCharState {
         match.start,
         match.end,
         Decoration.mark({
-          class: 'cm-hidden-char',
+          class: isInvisible(match.codePoint)
+            ? 'cm-hidden-char cm-hidden-char-invisible'
+            : 'cm-hidden-char',
           // `title` gives a mouse tooltip and an accessible description; `aria-label` replaces
           // what a screen reader would otherwise announce for an invisible character with the
           // warning — never changes the actual text content, only how assistive tech describes
@@ -59,10 +72,7 @@ const hiddenCharField = StateField.define<HiddenCharState>({
   provide: (field) => EditorView.decorations.from(field, (value) => value.decorations),
 });
 
-const hiddenCharTooltip = hoverTooltip((view, pos) => {
-  const { matches } = view.state.field(hiddenCharField);
-  const match = matches.find((m) => pos >= m.start && pos < m.end);
-  if (!match) return null;
+function tooltipFor(match: HiddenCharMatch): Tooltip {
   return {
     pos: match.start,
     end: match.end,
@@ -74,8 +84,42 @@ const hiddenCharTooltip = hoverTooltip((view, pos) => {
       return { dom };
     },
   };
+}
+
+const hiddenCharHover = hoverTooltip((view, pos) => {
+  const { matches } = view.state.field(hiddenCharField);
+  const match = matches.find((m) => pos >= m.start && pos < m.end);
+  return match ? tooltipFor(match) : null;
+});
+
+/**
+ * The flagged character next to an empty cursor: the one just after it, else the one just before.
+ * Matches are sorted, so a binary search keeps this cheap on a 1 MB document full of them.
+ */
+export function matchAtCursor(state: EditorState): HiddenCharMatch | undefined {
+  const sel = state.selection.main;
+  if (!sel.empty) return undefined;
+  const { matches } = state.field(hiddenCharField);
+  let lo = 0;
+  let hi = matches.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if ((matches[mid]?.end ?? 0) < sel.head) lo = mid + 1;
+    else hi = mid;
+  }
+  // `first` is the first match ending at or after the cursor: it either ends at the cursor (the
+  // character before it, so the one after is the next match) or is the character after it.
+  const first = matches[lo];
+  const after = first?.end === sel.head ? matches[lo + 1] : first;
+  if (after?.start === sel.head) return after;
+  return first?.end === sel.head ? first : undefined;
+}
+
+const hiddenCharAtCursor = showTooltip.compute([hiddenCharField, 'selection'], (state) => {
+  const match = matchAtCursor(state);
+  return match ? tooltipFor(match) : null;
 });
 
 export function hiddenCharWarnings(): Extension {
-  return [hiddenCharField, hiddenCharTooltip];
+  return [hiddenCharField, hiddenCharHover, hiddenCharAtCursor];
 }

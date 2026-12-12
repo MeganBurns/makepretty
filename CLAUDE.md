@@ -206,8 +206,10 @@ split any `]]>`), `json` (Dashboard Studio: use `JSON.stringify`), `yaml` (detec
 - Never put user input into `document.title`, `href`, `src`, `location` or CSS.
 
 ### Hidden-character tricks ("Trojan Source")
-Highlight and warn (never silently change): text-direction override characters U+202A–202E and U+2066–2069, zero-width characters U+200B–200D and U+FEFF,
-look-alike pipes and brackets (U+FF5C `｜`, `［`, `］`), non-breaking spaces, smart quotes `“ ” ‘ ’`. Offer a "fix" button. Show a banner when such characters arrive via a share link.
+Highlight and warn (never silently change): text-direction override characters U+202A–202E and U+2066–2069, invisible direction marks U+200E, U+200F, U+061C,
+zero-width characters U+200B–200D, U+2060 and U+FEFF, the soft hyphen U+00AD,
+look-alike pipes and brackets (U+FF5C `｜`, U+2223 `∣`, U+01C0 `ǀ`, U+2502 `│`, `［`, `］`), non-breaking spaces (U+00A0, U+202F, U+2007), smart quotes `“ ” ‘ ’`.
+Every mark is visible (invisible characters get a box) and its label is reachable by hover and by keyboard (cursor next to it). Offer a "fix" button. Show a banner when such characters arrive via a share link.
 
 ### Limits
 Editor input ≤ 1 MB; share links ≤ 100 KB decompressed; nesting depth ≤ 50. Show clear messages when a limit is hit.

@@ -533,6 +533,21 @@ main {
   border-bottom: 2px solid var(--hidden-char-border);
   border-radius: 2px;
 }
+/* Zero-width and bidi characters draw nothing: a dashed box (shape, not only colour) gives the mark
+   width. The box is a pseudo-element, so it is not part of the text, and `isolate` keeps a direction
+   override from reordering the text around it. */
+.cm-hidden-char-invisible {
+  unicode-bidi: isolate;
+}
+.cm-hidden-char-invisible::before {
+  content: '\00b7';
+  display: inline-block;
+  min-width: 0.6em;
+  border: 1px dashed var(--hidden-char-border);
+  border-radius: 2px;
+  line-height: 1;
+  text-align: center;
+}
 
 .cm-hidden-char-tooltip {
   max-width: 20rem;
