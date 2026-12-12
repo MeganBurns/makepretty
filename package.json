@@ -1,5 +1,6 @@
 {
   "name": "makepretty-workspace",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "homepage": "https://meganburns.github.io/makepretty/",
@@ -24,8 +25,8 @@
     "test": "vitest run --coverage --exclude '**/*.perf.test.ts'",
     "test:perf": "vitest run --no-file-parallelism packages/core/src/lexer.perf.test.ts packages/core/src/parser.perf.test.ts packages/core/src/format.perf.test.ts",
     "build": "tsc -b && npm run build -w @makepretty/web",
-    "ci:check": "npm run test && npm run build && npm run size",
-    "build:offline": "node scripts/not-configured.mjs build:offline \"Phase 4 (vite-plugin-singlefile)\"",
+    "ci:check": "npm run test && npm run build && npm run build:offline && npm run size",
+    "build:offline": "tsc -b && npm run build:offline -w @makepretty/web",
     "size": "size-limit",
     "test:e2e": "playwright test",
     "test:smoke": "playwright test -c playwright.smoke.config.ts",

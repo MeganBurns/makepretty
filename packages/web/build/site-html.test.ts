@@ -64,6 +64,16 @@ describe('every page', () => {
     },
   );
 
+  it('offline (ADR 0015): only the theme script in the head, and page links go to the live site', () => {
+    const out = renderSite(source('index.html'), '', SITE, REPO, true);
+    expect(out).toContain('<script src="/assets/theme-init.js"></script>');
+    for (const gone of ['rel="icon"', 'rel="manifest"', 'rel="canonical"', 'og:', '%BASE_URL%'])
+      expect(out).not.toContain(gone);
+    expect(out).toContain(`href="${SITE}about.html"`);
+    expect(out).toContain(`href="${SITE}privacy.html"`);
+    expect(out).toContain('Not affiliated with or endorsed by Splunk LLC or Cisco.');
+  });
+
   it('refuses a page without the markers, or a listed page without a description', () => {
     expect(() => renderSite('<head></head>', 'x.html', SITE, REPO)).toThrow(/site:head/);
     const bare = '<title>x</title><!-- site:head --><!-- site:footer -->';

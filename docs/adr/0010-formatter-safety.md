@@ -74,9 +74,9 @@ comments don't feed any decision. So `format(format(x)) === format(x)`.
   an own-line comment macro before a `|` stays with the previous command. `verify()` is unchanged: the
   only effect is keeping an existing gap as a line break. Idempotence holds because the decision still
   depends only on tokens and on newlines next to them.
-- **STYLE_VERSION policy.** `STYLE_VERSION` stays 1 until the first public release with the Format
-  button. Until then no user has seen formatter output, so layout fixes need no bump. From that
-  release on, any change to existing output bumps it (CLAUDE.md §5).
+- **STYLE_VERSION policy.** `STYLE_VERSION` stayed 1 until the first public release with the Format
+  button, because no user had seen formatter output, so layout fixes needed no bump. **Style v1 was
+  released with 1.0.0** (see the amendment below).
 
 ## Amendment (2026-12-08, clause breaks)
 
@@ -93,3 +93,12 @@ comments don't feed any decision. So `format(format(x)) === format(x)`.
 - **No STYLE_VERSION bump.** Pre-launch policy above. This changes the expected output of two existing
   fixtures (`tstats-summariesonly`, `tstats-process-macros`).
 - Base-search filling (wrapping a long first search command) is out of scope.
+
+## Amendment (2026-12-12, style v1 released)
+
+- **Style v1 is released** with makepretty 1.0.0. The pre-launch policy above no longer applies.
+- **From here, any change to existing formatted output bumps `STYLE_VERSION`**, including a change to the expected
+  output of an existing fixture in `tests/fixtures/`, and gets a CHANGELOG entry. The commit is `feat(core)!:`
+  (CLAUDE.md §5, §14).
+- Adding new fixtures, or making a search that used to be refused (returned unchanged) format safely, needs no bump:
+  no output a user could already have committed changes.

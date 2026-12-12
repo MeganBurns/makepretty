@@ -1,6 +1,6 @@
 {
   "name": "@makepretty/web",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "description": "The static GitHub Pages site.",
@@ -8,12 +8,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/check-dist.ts",
+    "build:offline": "vite build --mode offline && node scripts/build-offline.ts",
     "preview": "vite preview"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.2",
-    "@makepretty/core": "0.0.0"
+    "@makepretty/core": "1.0.0"
   }
 }

@@ -1,8 +1,8 @@
 // Post-build check of packages/web/dist (CLAUDE.md §6): every HTML file carries the exact security
 // policy and referrer <meta> tags (Trusted Types required, allowing exactly the §6 policy names) before
 // anything that loads, has
-// the footer disclaimer, no inline scripts or event-handler attributes, loads nothing from elsewhere
-// and only references assets under the configured base path; icons, robots.txt and sitemap.xml exist; and security.txt was generated from package.json.
+// the footer disclaimer and version stamp, no inline scripts or event-handler attributes, loads nothing from elsewhere
+// and only references assets under the configured base path; licence notices are published and every bundled script points to them; icons, robots.txt and sitemap.xml exist; and security.txt was generated from package.json.
 // Also checks that core's compiled output (packages/core/dist, built by the root `tsc -b` just before
 // this runs) contains nothing from the test-only packages/core/src/test-support/ folder. That covers
 // the web bundle too: the app imports `@makepretty/core`, which resolves to packages/core/dist (only
@@ -18,11 +18,17 @@ import {
   REFERRER_POLICY,
   trustedTypesProblems,
 } from '../build/html-plugins.ts';
+import { bannerFor, NOTICES_FILE, noticesProblems } from '../build/notices.ts';
 import { repoUrl, SECURITY_TXT_PATH, securityTxtContent } from '../build/security-txt.ts';
 import { INDEXED_PAGES, renderRobotsTxt, renderSitemap, siteUrl } from '../build/site-html.ts';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
 const base = (process.env.BASE_PATH ?? '') + '/';
+const { version } = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+) as {
+  version: string;
+};
 
 const htmlFiles = readdirSync(dist, { recursive: true, encoding: 'utf8' })
   .filter((f) => f.endsWith('.html'))
@@ -62,6 +68,9 @@ for (const file of htmlFiles) {
 
   if (!html.includes('Not affiliated with or endorsed by Splunk LLC or Cisco.'))
     fail('footer disclaimer missing (CLAUDE.md §3)');
+  // The footer stamp (CLAUDE.md §10) shows the web package's version.
+  if (!html.includes(`<p class="version">v${version} · style v`))
+    fail(`footer version stamp is not v${version}`);
 
   for (const tag of tags) {
     if (/^<script\b/i.test(tag) && attr(tag, 'src') === undefined) fail(`inline script: ${tag}`);
@@ -117,6 +126,22 @@ for (const file of [
   ...manifest.icons.map((icon) => icon.src),
 ])
   if (!existsSync(join(dist, file))) problems.push(`${file} missing`);
+
+// Licence notices (ADR 0015): THIRD_PARTY_NOTICES.txt covers every runtime package in the lockfile,
+// and every bundled script (all of assets/ but our own theme-init.js) starts with the banner.
+const noticesFile = join(dist, NOTICES_FILE);
+if (!existsSync(noticesFile)) problems.push(`${NOTICES_FILE} missing`);
+else
+  for (const p of noticesProblems(readFileSync(noticesFile, 'utf8'), version))
+    problems.push(`${NOTICES_FILE}: ${p}`);
+const banner = bannerFor(`${base}${NOTICES_FILE}`);
+const scripts = readdirSync(join(dist, 'assets')).filter(
+  (f) => f.endsWith('.js') && f !== 'theme-init.js',
+);
+if (scripts.length === 0) problems.push('no bundled scripts in assets/');
+for (const f of scripts)
+  if (!readFileSync(join(dist, 'assets', f), 'utf8').startsWith(`${banner}\n`))
+    problems.push(`assets/${f} does not start with the licence banner`);
 
 // core's tsc output must never contain test-only code (packages/core/tsconfig.json excludes it).
 const coreDist = fileURLToPath(new URL('../../core/dist', import.meta.url));

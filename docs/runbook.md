@@ -8,6 +8,75 @@ Incident steps for the live site and the supply chain. Keep each section short e
 > `SITE_URL` repo variable, (4) update the site address in `package.json` `"homepage"` and the README links.
 > `security.txt`, `robots.txt`, `sitemap.xml` and the canonical links are generated from `package.json` at build time.
 
+## Cutting a release
+
+Releases are cut by hand. Publishing a GitHub Release runs `.github/workflows/release.yml`, which builds
+`makepretty.html` (the offline file), `sbom.spdx.json` and `SHA256SUMS.txt` from the tag, attests their build
+provenance and attaches them to the release (ADR 0015). The examples use `v1.0.0`.
+
+### 1. Prepare (a normal PR)
+
+1. Branch `release/vX.Y.Z` from `main`. Set `"version"` in the root, `packages/core` and `packages/web` `package.json`
+   files, and the `@makepretty/core` dependency in `packages/web`. Update the same fields in `package-lock.json` by hand,
+   then check `npm ci` accepts it.
+2. Add the `## X.Y.Z — YYYY-MM-DD` section to `CHANGELOG.md`, in plain words. If formatted output changed since the last
+   release, `STYLE_VERSION` must already have been bumped (CLAUDE.md §5).
+3. `npm run verify`, then open the PR titled `chore(release): prepare vX.Y.Z`. Merge it once every check passes, and wait
+   for the deploy to finish.
+
+### 2. Tag and publish
+
+```sh
+git switch main && git pull --ff-only
+git log -1 --oneline                         # must be the merged release PR
+git tag -s v1.0.0 -m "v1.0.0"                # -a instead of -s if you don't sign tags
+git push origin v1.0.0
+awk '/^## 1\.0\.0 /{f=1; next} /^## /{f=0} f' CHANGELOG.md > /tmp/notes.md
+gh release create v1.0.0 --verify-tag --title "v1.0.0" --notes-file /tmp/notes.md
+gh run list --workflow release.yml --limit 1  # then: gh run watch <run-id>
+```
+
+The workflow fails straight away if the tag isn't `v` + the `package.json` version.
+
+### 3. Check what was published
+
+```sh
+REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"   # run inside the clone
+mkdir v1.0.0 && cd v1.0.0
+gh release download v1.0.0 --repo "$REPO"
+sha256sum --check SHA256SUMS.txt             # every line must say OK
+for f in makepretty.html sbom.spdx.json SHA256SUMS.txt; do
+  gh attestation verify "$f" --repo "$REPO" \
+    --signer-workflow "$REPO/.github/workflows/release.yml" \
+    --source-ref refs/tags/v1.0.0
+done
+```
+
+`gh attestation verify` must report a verified attestation for each file, signed by `release.yml` running on the
+tag. A file that fails either check must not be offered to anyone: delete the asset (`gh release delete-asset`)
+and find out why. Then open the downloaded `makepretty.html` from disk with Wi-Fi off, and format a search.
+
+### If the workflow fails
+
+- Something flaky: `gh run rerun <run-id> --failed`. Uploads use `--clobber`, so a re-run replaces any assets that
+  were already attached.
+- A real problem in the release: fix it on `main` with a new PR, then release the next patch version. Don't move a
+  published tag.
+
+Keep GitHub's **immutable releases** setting off: the workflow attaches files after the release is published, and
+immutable releases would refuse them.
+
+### Tag protection (one-time setup)
+
+Release tags must only come from you. Settings → Rules → Rulesets → **New tag ruleset**:
+- Name `release tags`, enforcement **Active**, target tags matching `v*`.
+- Bypass list: **Repository admin** only.
+- Rules: **Restrict creations**, **Restrict updates**, **Restrict deletions**, **Block force pushes**.
+
+Classic "tag protection rules" are deprecated: use the ruleset. With it in place, only an admin can create or move
+`v*` tags, so nobody else can trigger a release build from a commit you didn't choose. The workflow also needs no
+tag-write access itself.
+
 ## Rollback
 
 Use this when a deploy breaks the live site.
