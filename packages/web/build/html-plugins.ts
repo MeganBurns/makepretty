@@ -64,6 +64,35 @@ export function injectSecurityMeta(html: string): string {
   return `${html.slice(0, at)}\n    ${SECURITY_META_TAGS}${html.slice(at)}`;
 }
 
+/** Tags that make the browser fetch or apply something; `<link rel="canonical">` fetches nothing. */
+const RESOURCE_TAG = /^<(script|style|link|img|iframe|object|embed|video|audio|source|base)\b/i;
+
+/**
+ * Problems with the order of a page's tags: a `<meta>` security policy only covers what comes after
+ * it, so the policy and referrer tags must come before the first resource (audit 2026-12 #5).
+ * Used by scripts/check-dist.ts on every built page.
+ */
+export function cspOrderProblems(html: string): string[] {
+  const tags = html.match(/<[a-z][^>]*>/gi) ?? [];
+  const isCsp = (t: string): boolean =>
+    /^<meta\b[^>]*http-equiv="content-security-policy"/i.test(t);
+  const isReferrer = (t: string): boolean => /^<meta\b[^>]*name="referrer"/i.test(t);
+  const firstResource = tags.findIndex(
+    (t) => RESOURCE_TAG.test(t) && !/^<link\b[^>]*\srel="canonical"/i.test(t),
+  );
+  if (firstResource === -1) return [];
+  const problems: string[] = [];
+  for (const [name, test] of [
+    ['security policy', isCsp],
+    ['referrer', isReferrer],
+  ] as const) {
+    const at = tags.findIndex(test);
+    if (at === -1 || at > firstResource)
+      problems.push(`${name} <meta> must come before the first resource (${tags[firstResource]})`);
+  }
+  return problems;
+}
+
 /**
  * Injects the security policy and referrer `<meta>` tags into every HTML entry.
  * Production builds only: the dev server needs inline scripts for hot reload.

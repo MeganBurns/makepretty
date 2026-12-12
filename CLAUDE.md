@@ -265,7 +265,9 @@ machine or CI runner, stealing GitHub tokens, or tampering with the shipped site
 - Dev tooling is the biggest attack surface (hundreds of transitive packages). Prefer fewer, widely used tools.
   Track `npm ls --all --omit=optional | wc -l` in the PR description when dependencies change.
 - Runtime deps (`@codemirror/*`, `lz-string`) are pinned exactly. Before merging any update, review the actual code change with
-  `npm diff --diff=<pkg>@<old> --diff=<pkg>@<new>`.
+  `npm diff --diff=<pkg>@<old> --diff=<pkg>@<new>`. **This includes transitive runtime deps**: they ship in the bundle too.
+  List them with `npm ls --omit=dev --all` (today: `@lezer/common`, `@lezer/highlight`, `@lezer/lr`, `@marijn/find-cluster-break`,
+  `crelt`, `style-mod`, `w3c-keyname`), and diff every one whose version changes in `package-lock.json`.
 
 **CI rules:**
 - Dependency code (`npm ci`, `npm run …`) only runs in jobs with no write-level permissions (`contents: write`,

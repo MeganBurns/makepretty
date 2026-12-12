@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import { format, minify, type FormatResult } from '@makepretty/core';
 import { applyTransform, replaceDocument } from '../editor/commands.js';
 import type { Example } from '../examples.js';
+import { MAX_EDITOR_CHARS } from '../limits.js';
 import { isFormatShortcut, isHelpShortcut } from '../shortcuts.js';
 import type { Store } from '../state.js';
 import type { CheatSheet } from './cheatsheet.js';
@@ -16,6 +17,8 @@ export interface ToolbarDeps {
   cheatSheet: CheatSheet;
   examples: readonly Example[];
 }
+
+const TOO_LARGE_MESSAGE = `The result would be longer than ${MAX_EDITOR_CHARS.toLocaleString('en')} characters (about 1 MB), the most this page handles, so it wasn't applied. Your text was left unchanged.`;
 
 const EMPTY_MESSAGE = 'Nothing to format yet: paste a search, or pick one from Examples.';
 
@@ -35,6 +38,9 @@ export function setupToolbar({ view, store, status, cheatSheet, examples }: Tool
         break;
       case 'changed':
         status.show(`${verb}. Press Ctrl+Z (⌘Z on a Mac) to undo.`);
+        break;
+      case 'tooLarge':
+        status.show(TOO_LARGE_MESSAGE, { error: true });
         break;
       case 'refused': {
         const d = outcome.diagnostic;

@@ -77,13 +77,18 @@ describe('inputCap', () => {
     expect(onReject).not.toHaveBeenCalled();
   });
 
-  it('always allows shrinking, and our own formatter output', () => {
+  it('always allows shrinking', () => {
     const { view, text, onReject } = setup('x'.repeat(30));
     view.dispatch({ changes: { from: 0, to: 5 } });
     expect(text()).toHaveLength(25);
-    view.dispatch({ changes: { from: 0, insert: 'yyyyy' }, userEvent: FORMAT_EVENT });
-    expect(text()).toHaveLength(30);
     expect(onReject).not.toHaveBeenCalled();
+  });
+
+  it('caps our own formatter output too (no exemption)', () => {
+    const { view, text, onReject } = setup('x'.repeat(18));
+    view.dispatch({ changes: { from: 0, insert: 'yyyyy' }, userEvent: FORMAT_EVENT });
+    expect(text()).toHaveLength(18);
+    expect(onReject).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -105,6 +110,23 @@ describe('applyTransform', () => {
       diagnostic: undefined,
     });
     expect(text()).toBe('a');
+  });
+
+  it('refuses a result longer than the cap, leaving the document alone', () => {
+    const { asView, text, onReject } = setup('a | b');
+    const long = 'a\n' + ' '.repeat(30) + '| b';
+    expect(applyTransform(asView, () => result({ text: long }), 20)).toEqual({ kind: 'tooLarge' });
+    expect(text()).toBe('a | b');
+    expect(onReject).not.toHaveBeenCalled(); // applyTransform's own message, not the paste one
+    expect(applyTransform(asView, () => result({ text: 'a\n| b' }), 20)).toEqual({
+      kind: 'changed',
+    });
+  });
+
+  it('still lets an over-cap document shrink (Minify of text that is already too long)', () => {
+    const { asView, text } = setup('a     |     b');
+    expect(applyTransform(asView, () => result({ text: 'a | b' }), 3)).toEqual({ kind: 'changed' });
+    expect(text()).toBe('a | b');
   });
 });
 

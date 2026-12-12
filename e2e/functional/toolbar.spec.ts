@@ -128,6 +128,22 @@ test('input over 1 MB is rejected with a message', async ({ page }) => {
   expect(await editorText(page)).toBe(MESSY);
 });
 
+test('Format output over 1 MB is not applied, with a message', async ({ page }) => {
+  test.setTimeout(60_000);
+  await openApp(page);
+  // About 900 000 characters that formatting roughly doubles (a newline and a space per pipe).
+  const big = 'a|'.repeat(450_000);
+  await pasteText(page, big);
+  await page.locator('#btn-format').click();
+  await expect(status(page)).toHaveText(
+    "The result would be longer than 1,000,000 characters (about 1 MB), the most this page handles, so it wasn't applied. Your text was left unchanged.",
+    { timeout: 30_000 },
+  );
+  // The text is still the paste: Minify (which only shrinks) still works on it.
+  await page.locator('#btn-minify').click();
+  await expect(status(page)).not.toContainText('longer than');
+});
+
 test('? opens the shortcut sheet outside the editor, types ? inside it, Escape closes', async ({
   page,
 }) => {

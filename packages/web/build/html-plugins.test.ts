@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildInfo,
   CSP_POLICY,
+  cspOrderProblems,
   injectSecurityMeta,
   parseCsp,
   replaceBuildInfo,
@@ -41,6 +42,51 @@ describe('securityMeta', () => {
 
   it('refuses HTML without a <head>', () => {
     expect(() => injectSecurityMeta('<p>no head</p>')).toThrow(/no <head>/);
+  });
+});
+
+describe('cspOrderProblems', () => {
+  const page = (head: string): string =>
+    `<!doctype html><html><head>${head}</head><body></body></html>`;
+  const meta = injectSecurityMeta('<head><meta charset="utf-8"></head>').replace(
+    /^<head>|<\/head>$/g,
+    '',
+  );
+
+  it('accepts the policy and referrer before every resource', () => {
+    expect(
+      cspOrderProblems(
+        page(`${meta}<link rel="stylesheet" href="/a.css"><script src="/a.js"></script>`),
+      ),
+    ).toEqual([]);
+  });
+
+  it('flags a script, stylesheet, preload or image that comes before the policy', () => {
+    for (const early of [
+      '<script type="module" src="/a.js"></script>',
+      '<link rel="stylesheet" href="/a.css">',
+      '<link rel="modulepreload" href="/b.js">',
+      '<style>p{}</style>',
+      '<img src="/x.png">',
+    ]) {
+      const problems = cspOrderProblems(page(`<meta charset="utf-8">${early}${meta}`));
+      expect(problems, early).toHaveLength(2);
+      expect(problems[0]).toMatch(/^security policy <meta> must come before/);
+      expect(problems[1]).toMatch(/^referrer <meta> must come before/);
+    }
+  });
+
+  it('flags a missing policy, but ignores rel=canonical (it fetches nothing)', () => {
+    expect(cspOrderProblems(page('<script src="/a.js"></script>'))).toHaveLength(2);
+    expect(cspOrderProblems(page(`<link rel="canonical" href="https://x/">${meta}`))).toEqual([]);
+    expect(cspOrderProblems(page('<title>no resources</title>'))).toEqual([]);
+  });
+
+  it('passes on every built-page entry once the plugin has run', () => {
+    for (const f of ['index.html', 'about.html', 'privacy.html', 'style-guide.html', '404.html']) {
+      const html = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+      expect(cspOrderProblems(injectSecurityMeta(html)), f).toEqual([]);
+    }
   });
 });
 
