@@ -88,24 +88,26 @@ that adds, moves or removes a path.
 │     ├─ src/lz.ts                # lz-string's URI codec, ported, with a capped decoder (decompression-bomb guard, ADR 0012)
 │     ├─ src/redact.ts            # "Redact before sharing": IPs and long literals → placeholders
 │     ├─ src/trusted-types.ts     # the one Trusted Types policy (planned, Phase 4: playbook 4.4, audit SEC-1)
-│     ├─ build/                   # Vite plugins (security policy, build info, security.txt, shared head/footer + robots.txt + sitemap.xml) + security.txt template
+│     ├─ build/                   # Vite plugins (security policy, build info, security.txt, shared head/footer + robots.txt + sitemap.xml) + security.txt template; offline.ts = offline-file inlining, hash policy and checks; notices.ts = licence notices (THIRD_PARTY_NOTICES.txt, script banner) (ADR 0015)
 │     ├─ scripts/check-dist.ts    # post-build sanity check of dist
+│     ├─ scripts/build-offline.ts # inlines `vite build --mode offline` into dist-offline/makepretty.html, then checks it (ADR 0015)
 │     ├─ vite.config.ts
 │     ├─ public/                  # copied to dist as is: icons, social image, web manifest, assets/theme-init.js (ADR 0013)
 │     ├─ art/                     # SVG sources for the icons and social image (rendered by scripts/render-images.mjs)
 │     ├─ index.html               # the app
 │     ├─ about.html, privacy.html, style-guide.html # static pages, no JavaScript needed (ADR 0013)
 │     └─ 404.html
-├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt, Playwright image pin, dev container pins
+├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt, Playwright image pin, dev container pins, build outputs ignored by git/Prettier/ESLint
 ├─ tests/fixtures/                # NAME.spl + hand-written NAME.formatted.spl (+ optional NAME.options.json); run by core/src/fixtures.test.ts; see its README
-├─ e2e/                           # Playwright: functional/, smoke/, a11y, pages, shell, no-outbound, trusted-types specs + egress fixture
+├─ e2e/                           # Playwright: functional/, smoke/, a11y, pages, shell, no-outbound, trusted-types, offline (file://) specs + egress fixture
 ├─ e2e/xss/                       # XSS and privacy suite: payloads × input routes × outputs, plus detector self-tests
-├─ scripts/                       # lighthouse.mjs (`npm run lhci`), render-images.mjs (icons, by hand), not-configured.mjs (placeholder scripts), setup-npm.sh (CI npm install)
+├─ scripts/                       # lighthouse.mjs (`npm run lhci`), render-images.mjs (icons, by hand), setup-npm.sh (CI npm install)
 ├─ docs/adr/                      # design decision records (one short file per decision)
 ├─ docs/reviews/                  # dated audits and reviews
-├─ docs/runbook.md                # rollback, service worker kill switch, incident steps
+├─ docs/runbook.md                # cutting a release, rollback, service worker kill switch, incident steps
 ├─ docs/later/                    # parked CI workflows/jobs + when to restore each
-└─ .github/workflows/             # ci, deploy
+├─ CHANGELOG.md                   # hand-written, one section per release (runbook "Cutting a release")
+└─ .github/workflows/             # ci, deploy, release
 ```
 
 ### Hard architectural rules
@@ -169,8 +171,8 @@ Plus `minify()` to collapse to a single line.
 a diagnostic** ("couldn't format safely — please report this query"). The UI shows the original. Never show unverified output.
 
 ### Formatting style is versioned
-`STYLE_VERSION` is separate from the app version. It stays 1 until the first public release with the Format
-button; from then on, any change to existing output (including existing fixtures) must bump `STYLE_VERSION`
+`STYLE_VERSION` is separate from the app version. **Style v1 is released** (with 1.0.0; ADR 0010, amendment of
+2026-12-12). From now on, any change to existing output (including existing fixtures) must bump `STYLE_VERSION`
 and get a CHANGELOG entry. Avoid churn: teams keep SPL in Git and diff it.
 
 ### Command dictionary
@@ -274,7 +276,7 @@ machine or CI runner, stealing GitHub tokens, or tampering with the shipped site
 - Dependency code (`npm ci`, `npm run …`) only runs in jobs with no write-level permissions (`contents: write`,
   `pages: write`, `id-token: write`, `attestations: write`); read scopes such as `contents: read` and `pages: read` are fine.
   Jobs holding `contents: write`, `pages: write`, `id-token: write` or `attestations: write` must not check out or run npm:
-  they only download artifacts and deploy, attest or upload (see `deploy.yml`; `docs/later/release.yml` when restored).
+  they only download artifacts and deploy, attest or upload (see `deploy.yml` and `release.yml`).
 - No `cache:` in deploy or release jobs. (npm verifies cached tarballs against the lockfile hashes, so this is defence in depth.)
 - harden-runner starts in `egress-policy: audit`. After ~2 weeks of logs, switch to `block` with `allowed-endpoints`
   (npm registry, GitHub, Playwright browser downloads, Lighthouse), recorded in an ADR.
@@ -319,9 +321,11 @@ CI enforces `size-limit` (in `check`) and Lighthouse (the `lighthouse` job). Bot
 - **Service worker** (vite-plugin-pwa, `registerType: 'prompt'`): pre-caches the hashed files only, scoped to the base path,
   shows a "new version available — reload" prompt. Keep a tested **kill-switch worker** at `packages/web/public/sw-kill.js`, documented in the runbook
   (both the service worker and the kill switch arrive in Phase 4; neither exists yet).
-- **Offline single-file build:** `npm run build:offline` (vite-plugin-singlefile) → `packages/web/dist-offline/makepretty.html`,
-  attached to every GitHub Release for air-gapped and locked-down environments. *Phase 4: today `build:offline` is a
-  placeholder that writes nothing (see §12).*
+- **Offline single-file build:** `npm run build:offline` (no plugin: `vite build --mode offline` + `web/scripts/build-offline.ts`) →
+  `packages/web/dist-offline/makepretty.html`, attached to every GitHub Release for air-gapped and locked-down environments.
+  Everything is inlined; it works from `file://` with no network. Its own security policy: `script-src` = the SHA-256 hashes of the
+  inlined scripts only, `connect-src 'none'`, `style-src 'unsafe-inline'` (CodeMirror's runtime styles), Trusted Types and referrer as
+  above. Links to the other pages go to the live site. Checked on every build and by `e2e/offline.spec.ts` (ADR 0015).
 
 ## 9. State and share links
 
@@ -372,8 +376,7 @@ Flaky tests: 1 retry in CI only; traces saved on failure. A test that only passe
 
 ## 12. npm scripts (CI depends on these exact names)
 
-Every script in the root `package.json`, in its order. *Placeholder* = runs `scripts/not-configured.mjs`, prints a
-"not yet configured" message and exits 0 so `verify` and CI stay green.
+Every script in the root `package.json`, in its order.
 
 | Script | Does |
 |---|---|
@@ -384,15 +387,15 @@ Every script in the root `package.json`, in its order. *Placeholder* = runs `scr
 | `test` | Vitest with v8 coverage of core (thresholds in `vitest.config.ts`): unit, build-plugin and repo-level tests, random-input tests with `FUZZ_RUNS` (default 100 locally, 1000 in CI). Excludes `*.perf.test.ts`. Includes the `tests/fixtures/` expected-output pairs (`packages/core/src/fixtures.test.ts`) |
 | `test:perf` | Vitest on `packages/core/src/lexer.perf.test.ts`, `parser.perf.test.ts` and `format.perf.test.ts` (linear-time checks), outside coverage instrumentation, one file at a time (`--no-file-parallelism`) |
 | `build` | `tsc -b`, then `vite build` of web + `packages/web/scripts/check-dist.ts` → `packages/web/dist` (respects `BASE_PATH`, injects the security policy) |
-| `ci:check` | `test` → `build` → `size`. Shared by ci.yml's `check` job and deploy.yml's `build` job so they can't drift |
-| `build:offline` | *Placeholder until Phase 4* (see §8). Will be the single-file build → `packages/web/dist-offline/makepretty.html` |
+| `ci:check` | `test` → `build` → `build:offline` → `size`. Shared by ci.yml's `check`, deploy.yml's `build` and release.yml's `build` jobs so they can't drift |
+| `build:offline` | `tsc -b`, then `vite build --mode offline` + `packages/web/scripts/build-offline.ts` → `packages/web/dist-offline/makepretty.html` (one file, everything inlined, hash-based security policy, checked; §8, ADR 0015) |
 | `size` | size-limit (`.size-limit.json`) against `packages/web/dist/assets/*.js` |
-| `test:e2e` | Playwright against `vite preview` of the existing `dist` (fails fast if `dist` is missing; accepts `--project=<browser>`) |
+| `test:e2e` | Playwright against `vite preview` of the existing `dist`, plus `e2e/offline.spec.ts` on the existing `dist-offline` file over `file://` (fails fast if `dist` is missing; accepts `--project=<browser>`) |
 | `test:smoke` | Playwright smoke suite (`playwright.smoke.config.ts`) against `SMOKE_URL` |
 | `lhci` | `scripts/lighthouse.mjs`: Lighthouse (mobile, median of 3 runs) on every page of the existing `dist` except 404, failing below the §7 scores. Reports in `.lighthouseci/`. Uses the `lighthouse` package, not `@lhci/cli` (ADR 0014) |
 | `verify` | `lint` → `typecheck` → `test:perf` → `ci:check` → `test:e2e -- --project=chromium` → `lhci`. Mirrors CI's `check`, `e2e` (Chromium only) and `lighthouse` jobs; `workflow-lint` (actionlint, zizmor) and `dependency-review` run in CI only |
 
-`packages/web` also has its own `dev` (Vite dev server), `build` (called by the root `build`) and `preview`
+`packages/web` also has its own `dev` (Vite dev server), `build` (called by the root `build`), `build:offline` (called by the root `build:offline`) and `preview`
 (used by Playwright's `webServer`).
 
 Node version pinned in `.nvmrc` (current LTS) and `engines`; npm ≥ 12 pinned via `packageManager` and `engines.npm`.
@@ -405,15 +408,18 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
 - `ci.yml` — PRs and main: `workflow-lint` (actionlint + zizmor), `check` (lint/types/tests/build/size),
   `e2e (chromium)`, `e2e (firefox)`, `e2e (webkit)` (Playwright), `lighthouse` (§7 scores), `dependency-review` (PRs only: blocks vulnerable or
   wrongly licensed deps). Also callable (`workflow_call`) with `fuzz-runs`.
-- `deploy.yml` — push to main: **build once** (plain runner) → upload Pages + `web-dist` artifacts → `e2e` job tests that build → deploy → live smoke test → open an issue on failure.
+- `ci.yml`'s `check` uploads `web-dist` and `web-dist-offline`; each `e2e` job downloads both.
+- `deploy.yml` — push to main: **build once** (plain runner) → upload Pages + `web-dist` + `web-dist-offline` artifacts → `e2e` job tests that build → deploy → live smoke test → open an issue on failure.
   `concurrency: pages` (no cancelling). `github-pages` environment limited to `main`.
 - Playwright jobs (ci `e2e`, deploy `e2e` and `smoke`; never the deploy `build` job) run in the digest-pinned Playwright container image, whose tag
   must match `@playwright/test` (ADR 0009; enforced by `tests/playwright-image.test.mjs`; bump steps in `docs/runbook.md`).
   Every job sets `timeout-minutes`.
 - **CodeQL:** GitHub's default setup (JS/TS + Actions), no workflow file.
-- **Parked until needed** (`docs/later/`, with a README saying when to restore each): `release.yml` (release-please, offline
-  build, SBOM, checksums, provenance attestations), `scheduled.yml` (weekly heavy fuzz, live smoke, `npm audit`), and the
-  `pr-title` job. Restoring one means re-pinning its actions to SHAs,
+- `release.yml` — on `release: published` (cut by hand: runbook "Cutting a release"; not release-please, ADR 0015): unprivileged
+  `build` (checks out the tag, checks it equals `v` + package.json version, `ci:check`, offline file + `npm sbom` SPDX + `SHA256SUMS.txt`
+  → artifact) → privileged `publish` (no checkout, no npm: build-provenance attestation, `gh release upload`).
+- **Parked until needed** (`docs/later/`, with a README saying when to restore each): `scheduled.yml` (weekly heavy fuzz, live smoke,
+  `npm audit`), and the `pr-title` job. Restoring one means re-pinning its actions to SHAs,
   adding its check to the branch ruleset and updating this section.
 
 ### Pipeline rules
@@ -424,12 +430,12 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
 - Never put `${{ github.event.* }}` or other untrusted values directly in `run:` — pass them through `env:`.
 - Never use `pull_request_target`. Fork PRs run read-only.
 - No repository secrets. Pages deploys authenticate with OIDC.
-- Known gotcha (once `release.yml` is restored): PRs created by release-please with `GITHUB_TOKEN` **don't trigger CI**. Either close and reopen the release PR
-  to run checks, or (later) switch release-please to a GitHub App token with minimal permissions. Record the decision in an ADR.
+- Releases attach their files after publishing, so GitHub's "immutable releases" setting must stay off (ADR 0015).
 
 ### Repo settings (manual, one-time)
 - Branch ruleset on `main`: require PR, require checks `check`, `e2e (chromium)`, `e2e (firefox)`, `e2e (webkit)`, `lighthouse`, `workflow-lint`, `dependency-review` (add each parked job's check
   when it is restored); block force-push; squash-merge only (the PR title becomes the commit message, so write it as a Conventional Commit).
+- Tag ruleset on `v*`: only admins may create, update or delete release tags; block force-push (runbook "Cutting a release").
 - Pages → Source: **GitHub Actions**. Environment `github-pages`: deployment branches = `main` only.
 - Turn on Dependabot alerts, secret scanning + push protection, private vulnerability reporting.
 - Code security → CodeQL analysis → **Default setup**, languages JavaScript/TypeScript + GitHub Actions.
@@ -451,7 +457,7 @@ Install with `npm ci` only. Commit `package-lock.json`. Supply-chain rules: §6a
 - Design decisions → `docs/adr/NNNN-title.md` (Context, Decision, Consequences; keep it short).
 - Docs to maintain: README (with principles + non-goals), `CONTRIBUTING.md` (how to add a command or a fixture),
   `SECURITY.md`, `packages/web/build/security.txt` (template; the repo URL comes from `package.json` `"repository"`), `docs/style-guide.md`, `docs/runbook.md`,
-  `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md` (created by release-please once `docs/later/release.yml` is restored; doesn't exist yet).
+  `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md` (hand-written in each release PR, `chore(release): prepare vX.Y.Z`).
 - TypeScript `strict: true`, `noUncheckedIndexedAccess: true`. Build target ES2022; browser support = major browsers' versions from the last 2 years. No polyfills.
 
 ## 15. Definition of done (every PR)
@@ -474,7 +480,7 @@ Step-by-step prompts, the tricky-input list and the PR review checklist are in `
 1. **Lexer + highlighting:** lexer with full tests, then CodeMirror `StreamLanguage` and themes. (Shippable as a highlighter alone.)
 2. **Formatter MVP:** parser + printer for pipes and subsearches, `verify()`, minify, invariant tests. Security policy live, Trusted Types enforcement proven (the `app-policy` module comes with 4.4).
 3. **Toolbar:** settings, copy text/HTML/Markdown, versioned share links, XSS e2e suite. → **MVP launch.**
-4. **Smarter formatting:** eval/case()/stats line-breaking, full command dictionary, hidden-character warnings, PWA/offline (with the Trusted Types `app-policy`), offline build in releases.
+4. **Smarter formatting:** eval/case()/stats line-breaking, full command dictionary, hidden-character warnings, PWA/offline (with the Trusted Types `app-policy`). (The offline build in releases shipped with 1.0.0.)
 5. **Later:** context modes (conf/xml/json/yaml), diff view, image export, team presets, SPL2, publish `core` to npm + CLI, browser/VS Code extensions.
 
 Before starting a phase, check what's already done, then work in small PRs (one concern each).

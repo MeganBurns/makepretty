@@ -1,8 +1,8 @@
 # Style guide
 
-How makepretty lays out queries (style version 1). `STYLE_VERSION` stays 1 until the first public
-release with the Format button; from then on, any change to existing output bumps it and gets a
-CHANGELOG entry. The implementation is `packages/core/src/printer.ts`.
+How makepretty lays out queries (style version 1). Style v1 was released with makepretty 1.0.0.
+From here on, any change to existing formatted output (existing fixtures included) bumps
+`STYLE_VERSION` and gets a CHANGELOG entry. The implementation is `packages/core/src/printer.ts`.
 The safety rules it works within are in `docs/adr/0010-formatter-safety.md`.
 
 ## The one rule behind all the others

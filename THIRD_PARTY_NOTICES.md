@@ -3,12 +3,17 @@
 This project is MIT licensed. We only reuse code under MIT, BSD, Apache-2.0 or ISC licenses, and list it here.
 No GPL code.
 
-## Runtime dependencies (shipped in the site)
+## Runtime dependencies (shipped in the site and in the offline file, `makepretty.html`)
+
+The shipped copies carry these notices themselves, generated at build time from each package's own `LICENSE` file
+(`packages/web/build/notices.ts`, ADR 0015): the site publishes `THIRD_PARTY_NOTICES.txt` and every script starts with
+a comment pointing to it, and `makepretty.html` has the full text in a comment at the top. The build fails if a runtime
+package is missing from them or a licence isn't on the list above.
 
 CodeMirror 6 and its dependencies (all MIT, all by Marijn Haverbeke and others):
 
 - `@codemirror/state` 6.7.6
-- `@codemirror/view` 6.44.1
+- `@codemirror/view` 6.44.2
 - `@codemirror/commands` 6.11.2
 - `@codemirror/language` 6.13.1 (transitive, via `@codemirror/commands`)
 - `@codemirror/streamparser` 6.0.0 (transitive, via `@codemirror/language`)

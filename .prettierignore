@@ -1,6 +1,7 @@
 package-lock.json
 node_modules/
 dist/
+dist-offline/
 .tsbuild/
 packages/core/src/generated/
 # Hand-written prose and workflow/config files are not reformatted.

@@ -34,6 +34,12 @@ index=web sourcetype=access_combined status>=500
 It never changes what a search means: every result is checked against the original, and if the check fails you
 get the original back. It doesn't run searches or connect to Splunk.
 
+## Use it offline
+
+Each [release](../../releases) has `makepretty.html`: the whole formatter in one file. Download it, open it from disk,
+and it works with no network at all. To check a download, run `sha256sum --check SHA256SUMS.txt` and
+`gh attestation verify` ([exact commands](docs/runbook.md#3-check-what-was-published)). What changed: [CHANGELOG.md](CHANGELOG.md).
+
 ## Privacy
 
 Your searches never leave your browser. There are no accounts, cookies or analytics. Only your settings are
@@ -47,7 +53,7 @@ leave out anything confidential. For security problems, see [SECURITY.md](SECURI
 
 1. **Never change a query's meaning.** Format safely or don't format at all.
 2. **Nothing leaves the browser.** No query text in any network request, log, analytics or error report.
-3. **Fast on a cheap phone, works offline** (offline support is planned).
+3. **Fast on a cheap phone, works offline** (download the single-file version from Releases; caching in the browser is planned).
 4. **Share links work forever.**
 5. **Few dependencies, few settings, few moving parts.** Low maintenance beats feature count.
 6. **Everything is checked automatically; every deploy can be rolled back.**
@@ -72,7 +78,7 @@ npm run verify    # everything CI runs, in order
 - [CONTRIBUTING.md](CONTRIBUTING.md) — fixtures, commands, commit style
 - [SECURITY.md](SECURITY.md) — reporting a vulnerability
 - [docs/adr/](docs/adr/) — design decisions
-- [docs/runbook.md](docs/runbook.md) — rollback and incident steps
+- [docs/runbook.md](docs/runbook.md) — cutting a release, rollback and incident steps
 - [docs/style-guide.md](docs/style-guide.md) — how SPL is formatted
 
 ## License
