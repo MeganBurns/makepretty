@@ -11,7 +11,7 @@ export type { Token, TokenType } from './lexer.js';
 export { tokenize } from './lexer.js';
 
 export type { HiddenCharMatch } from './hidden-chars.js';
-export { findHiddenChars } from './hidden-chars.js';
+export { findHiddenChars, isInvisible } from './hidden-chars.js';
 
 export type {
   Command,

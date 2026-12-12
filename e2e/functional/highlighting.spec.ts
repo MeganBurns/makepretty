@@ -8,6 +8,13 @@ import { expect, test } from '../fixtures.ts';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+/** One of every code point core's hidden-character scan flags (CLAUDE.md §6). */
+const ALL_FLAGGED = [
+  0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069, 0x200e, 0x200f, 0x061c,
+  0x200b, 0x200c, 0x200d, 0x2060, 0xfeff, 0x00ad, 0x00a0, 0x202f, 0x2007, 0x201c, 0x201d, 0x2018,
+  0x2019, 0xff5c, 0x2223, 0x01c0, 0x2502, 0xff3b, 0xff3d,
+];
+
 async function setEditorText(page: Page, text: string): Promise<void> {
   const content = page.locator('.cm-content');
   await content.click();
@@ -81,8 +88,6 @@ test.describe('hidden characters', () => {
 
   test('hovering a flagged character shows a tooltip matching its aria-label', async ({ page }) => {
     await page.goto('./');
-    // A full-width pipe (U+FF5C) has real width, so the mouse can land on it — a zero-width
-    // space renders 0px wide and can't be hovered reliably.
     await setEditorText(page, 'search a \uFF5C stats count');
     const expected = 'Full-width vertical line (looks like a pipe) (U+FF5C)';
     const flagged = page.locator('.cm-hidden-char');
@@ -94,6 +99,83 @@ test.describe('hidden characters', () => {
     const tooltip = page.locator('.cm-tooltip .cm-hidden-char-tooltip');
     await expect(tooltip).toBeVisible();
     await expect(tooltip).toHaveText(expected, { useInnerText: true });
+  });
+
+  test('a zero-width character can be hovered too', async ({ page }) => {
+    await page.goto('./');
+    await setEditorText(page, 'search a\u200Bb');
+    await page.locator('.cm-hidden-char').hover();
+    await expect(page.locator('.cm-tooltip .cm-hidden-char-tooltip')).toHaveText(
+      'Zero-width space (U+200B)',
+      { useInnerText: true },
+    );
+  });
+
+  test('every flagged character has a visible mark (width > 0)', async ({ page }) => {
+    await page.goto('./');
+    const chars = ALL_FLAGGED.map((cp) => String.fromCodePoint(cp));
+    const content = page.locator('.cm-content');
+    await content.click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.press('Delete');
+    await page.keyboard.insertText(`search ${chars.join('x')} x`);
+    const flagged = page.locator('.cm-hidden-char');
+    await expect(flagged).toHaveCount(chars.length);
+    for (const [i, box] of (
+      await flagged.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
+    ).entries()) {
+      expect(box, `mark for U+${ALL_FLAGGED[i]?.toString(16)}`).toBeGreaterThan(0);
+    }
+  });
+
+  test('the label is reachable by keyboard: the tooltip opens with the cursor next to a mark', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await setEditorText(page, 'ab\u200Bcd');
+    // A cursor tooltip is the .cm-tooltip element itself (a hover one sits inside a wrapper).
+    const tooltip = page.locator('.cm-hidden-char-tooltip');
+    await page.keyboard.press('ControlOrMeta+Home');
+    await expect(tooltip).toHaveCount(0);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight'); // just before the zero-width space
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveText('Zero-width space (U+200B)', { useInnerText: true });
+    await page.keyboard.press('ArrowRight'); // just after it
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(tooltip).toHaveCount(0);
+    await expect(page.locator('.cm-content')).toHaveText('ab\u200Bcd');
+  });
+
+  test('a bidi override does not reorder the text around it', async ({ page }) => {
+    await page.goto('./');
+    // Letters that appear nowhere else on the line, so each one is measured once.
+    await setEditorText(page, 'search wx\u202Eyz | stats count');
+    await expect(page.locator('.cm-hidden-char-invisible')).toHaveCount(1);
+    // Left edge of each letter as drawn: logical order must be left-to-right order.
+    const lefts = await page
+      .locator('.cm-line')
+      .first()
+      .evaluate((line) => {
+        const out: Record<string, number> = {};
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const text = node.textContent ?? '';
+          for (let i = 0; i < text.length; i++) {
+            const ch = text[i] ?? '';
+            if (!'wxyz|'.includes(ch) || ch in out) continue;
+            const range = document.createRange();
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            out[ch] = range.getBoundingClientRect().left;
+          }
+        }
+        return out;
+      });
+    const order = ['w', 'x', 'y', 'z', '|'].map((ch) => lefts[ch] ?? NaN);
+    expect(order).toEqual([...order].sort((x, y) => x - y));
+    expect(new Set(order).size).toBe(order.length);
   });
 
   test('a bidi override character is flagged', async ({ page }) => {

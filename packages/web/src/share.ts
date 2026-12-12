@@ -153,7 +153,7 @@ export function describeHiddenChars(matches: readonly HiddenCharMatch[]): string
   const noun = count === 1 ? 'character' : 'characters';
   const shown = kinds.slice(0, 4).join('; ');
   const more = kinds.length > 4 ? `; and ${kinds.length - 4} more kinds` : '';
-  return `Warning: this shared search contains ${count} hidden or look-alike ${noun} (${shown}${more}). They can make a search look different from what it does. Each one is marked in the editor: hover over it to see what it is.`;
+  return `Warning: this shared search contains ${count} hidden or look-alike ${noun} (${shown}${more}). They can make a search look different from what it does. Each one is marked in the editor: hover over a mark, or move the cursor next to it, to see what it is.`;
 }
 
 /** Status line text after a share link opened. */

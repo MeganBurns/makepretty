@@ -255,6 +255,7 @@ describe('messages', () => {
     if (r.kind !== 'ok') throw new Error('expected ok');
     const line = describeHiddenChars(r.hiddenChars);
     expect(line).toContain('3 hidden or look-alike characters');
+    expect(line).toContain('hover over a mark, or move the cursor next to it');
     expect(line).toContain('Right-to-left override');
     expect(line).toContain('Zero-width space');
     expect(line.match(/Right-to-left override/g)).toHaveLength(1);
