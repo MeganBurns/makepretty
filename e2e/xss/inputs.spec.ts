@@ -151,6 +151,12 @@ test('share link, opened fresh', async ({ page, guard }) => {
   });
 });
 
+/** 'before' counts as an edit, so a later link asks first (ui/link.ts): answer Replace. */
+async function confirmReplace(page: Page): Promise<void> {
+  await expect(page.locator('#link-confirm')).toBeVisible();
+  await press(page, 'link-confirm-replace');
+}
+
 test('share link, pasted into the address bar of an open page', async ({ page, guard }) => {
   await openApp(page);
   await forEachPayload(PAYLOADS.filter(fitsInLink), async ({ name, text }) => {
@@ -161,6 +167,7 @@ test('share link, pasted into the address bar of an open page', async ({ page, g
       },
       v1({ t: text }),
     );
+    await confirmReplace(page);
     await expect(status(page), name).toContainText('Opened a shared search');
     expectSameText(await editorText(page), text, name);
     expect.soft(page.url(), `${name}: link removed from the address bar`).not.toContain('#');
@@ -188,6 +195,7 @@ test('share link options: invalid values are dropped', async ({ page, guard }) =
       },
       v1({ t: 'index=web', o }),
     );
+    await confirmReplace(page);
     // The message for a link with no valid options.
     await expect(status(page), name).toHaveText('Opened a shared search. Press Format to tidy it.');
     await expectNotInPage(page, name);

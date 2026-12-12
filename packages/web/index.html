@@ -274,6 +274,22 @@
         can't be changed yet.
       </p>
     </dialog>
+    <dialog
+      id="link-confirm"
+      class="modal"
+      aria-labelledby="link-confirm-title"
+      aria-describedby="link-confirm-text"
+    >
+      <h2 id="link-confirm-title">Open the shared search?</h2>
+      <p id="link-confirm-text">
+        A shared search was opened from the address bar. Opening it replaces the text you edited.
+        Only open it if you expected it.
+      </p>
+      <div class="dialog-actions">
+        <button type="button" id="link-confirm-keep" class="btn" autofocus>Keep my text</button>
+        <button type="button" id="link-confirm-replace" class="btn">Replace my text</button>
+      </div>
+    </dialog>
     <!-- site:footer -->
     <script type="module" src="/src/main.ts"></script>
   </body>

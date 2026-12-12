@@ -195,6 +195,76 @@ test('a link pasted into the address bar later opens too', async ({ page }) => {
   await expect.poll(() => editorText(page)).toBe('index=later');
   await expect(status(page)).toContainText('Opened a shared search');
   expect(page.url()).not.toContain('#');
+  // The text wasn't edited, so nothing asked first.
+  await expect(page.locator('#link-confirm')).toBeHidden();
+});
+
+test.describe('a later link when the text was edited', () => {
+  async function editThenLink(page: Page, text: string): Promise<string> {
+    await open(page);
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.type(' | head 1');
+    const mine = await editorText(page);
+    await page.evaluate(
+      (h) => {
+        location.hash = h;
+      },
+      v1({ t: text }),
+    );
+    await expect(page.locator('#link-confirm')).toBeVisible();
+    // Nothing is replaced while the question is open, and the link already left the address bar.
+    expect(await editorText(page)).toBe(mine);
+    expect(page.url()).not.toContain('#');
+    return mine;
+  }
+
+  test('asks first; Keep my text leaves the edit in place', async ({ page }) => {
+    const mine = await editThenLink(page, 'index=intruder');
+    await expect(page.locator('#link-confirm-keep')).toBeFocused();
+    await page.locator('#link-confirm-keep').click();
+    await expect(page.locator('#link-confirm')).toBeHidden();
+    expect(await editorText(page)).toBe(mine);
+    await expect(status(page)).toHaveText("Kept your text. The shared search wasn't opened.");
+    await expect(page.locator('.cm-content')).toBeFocused();
+  });
+
+  test('Escape is the same as Keep my text', async ({ page }) => {
+    const mine = await editThenLink(page, 'index=intruder');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#link-confirm')).toBeHidden();
+    expect(await editorText(page)).toBe(mine);
+  });
+
+  test('Replace my text opens the link, and one undo brings the edit back', async ({ page }) => {
+    const mine = await editThenLink(page, 'index=later');
+    await page.locator('#link-confirm-replace').click();
+    await expect.poll(() => editorText(page)).toBe('index=later');
+    await expect(status(page)).toContainText('Opened a shared search');
+    await page.keyboard.press('ControlOrMeta+Z');
+    await expect.poll(() => editorText(page)).toBe(mine);
+  });
+
+  test('a newer link while asking replaces the one waiting', async ({ page }) => {
+    await editThenLink(page, 'index=first');
+    await page.evaluate(
+      (h) => {
+        location.hash = h;
+      },
+      v1({ t: 'index=second' }),
+    );
+    await page.locator('#link-confirm-replace').click();
+    await expect.poll(() => editorText(page)).toBe('index=second');
+  });
+
+  test('the question has no accessibility violations', async ({ page }) => {
+    await editThenLink(page, 'index=later');
+    const results = await new AxeBuilder({ page })
+      .include('#link-confirm')
+      .withTags(WCAG_TAGS)
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
 });
 
 test('a fragment that is not a share link is left in the address bar', async ({ page }) => {

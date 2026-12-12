@@ -6,7 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { FormatResult } from '@makepretty/core';
 import {
   applyTransform,
+  editedSinceLoad,
+  EXAMPLE_EVENT,
   FORMAT_EVENT,
+  isEdited,
   inputCap,
   insertText,
   replaceDocument,
@@ -119,5 +122,43 @@ describe('replaceDocument and revealRange', () => {
     revealRange(asView, -5, 99);
     expect(view.state.selection.main).toMatchObject({ from: 0, to: 3 });
     expect(view.focus).toHaveBeenCalled();
+  });
+});
+
+describe('editedSinceLoad', () => {
+  const make = () =>
+    EditorState.create({ doc: 'index=a', extensions: [history(), editedSinceLoad] });
+
+  it('starts unedited, and typing marks it edited', () => {
+    const state = make();
+    expect(isEdited(state)).toBe(false);
+    const typed = state.update({
+      changes: { from: 7, insert: 'b' },
+      userEvent: 'input.type',
+    }).state;
+    expect(isEdited(typed)).toBe(true);
+  });
+
+  it('Format keeps the flag as it was; loading text resets it', () => {
+    const state = make();
+    const formatted = state.update({
+      changes: { from: 0, insert: ' ' },
+      userEvent: FORMAT_EVENT,
+    }).state;
+    expect(isEdited(formatted)).toBe(false);
+    const typed = formatted.update({ changes: { from: 0, insert: 'x' } }).state;
+    expect(
+      isEdited(typed.update({ changes: { from: 0, insert: ' ' }, userEvent: FORMAT_EVENT }).state),
+    ).toBe(true);
+    const loaded = typed.update({
+      changes: { from: 0, insert: 'y' },
+      userEvent: EXAMPLE_EVENT,
+    }).state;
+    expect(isEdited(loaded)).toBe(false);
+  });
+
+  it('a selection change alone is not an edit, and a state without the field reads as unedited', () => {
+    expect(isEdited(make().update({ selection: { anchor: 2 } }).state)).toBe(false);
+    expect(isEdited(EditorState.create({ doc: 'x' }))).toBe(false);
   });
 });
