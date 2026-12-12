@@ -42,6 +42,43 @@ opens `@playwright/test` bumps as their own PR, and `tests/playwright-image.test
 2. Replace every `mcr.microsoft.com/playwright:` reference in `.github/workflows/ci.yml` and `deploy.yml` with the new tag and digest.
 3. `npm test` passes, then push to the Dependabot branch.
 
+## Bumping npm
+
+npm is installed by `scripts/setup-npm.sh` (dev container and every CI job) from the registry tarball, after checking it
+against the sha512 in package.json `packageManager` (`npm@X.Y.Z+sha512.<hex>`, corepack's format). To bump:
+
+1. Wait out the 7-day release age (CLAUDE.md §6a) and read the npm release notes.
+2. Get the hash two ways and check they agree:
+   - `npm view npm@X.Y.Z dist.integrity` gives `sha512-<base64>`; convert it to hex with
+     `node -p "Buffer.from('<base64>', 'base64').toString('hex')"`.
+   - `curl -fsSLo npm.tgz https://registry.npmjs.org/npm/-/npm-X.Y.Z.tgz && sha512sum npm.tgz`.
+3. Set `"packageManager": "npm@X.Y.Z+sha512.<hex>"` and run `bash scripts/setup-npm.sh`. A wrong hash stops with
+   "sha512 mismatch" and installs nothing.
+4. `npm test` (`tests/devcontainer.test.mjs` checks the format), then open a PR.
+
+## Bumping zizmor
+
+`ci.yml`'s `workflow-lint` job downloads zizmor's Linux x86_64 release binary and checks it with `sha256sum --check`
+before running it. The version and hash are the step's `ZIZMOR_VERSION` and `ZIZMOR_SHA256`. Dependabot doesn't update them.
+
+1. Pick the release on https://github.com/zizmorcore/zizmor/releases (7 days old or more).
+2. Get the SHA-256 two ways and check they agree:
+   - GitHub's asset digest: `curl -fsSL https://api.github.com/repos/zizmorcore/zizmor/releases/tags/vX.Y.Z`, and read
+     `digest` for `zizmor-x86_64-unknown-linux-gnu.tar.gz`.
+   - Download that asset and run `sha256sum` on it.
+3. Update both env values, then run the binary on `.github/workflows` locally; fix or suppress any new findings.
+
+## Bumping the dev container
+
+`.devcontainer/devcontainer.json` pins the base image by the digest of its multi-arch index, and installs exactly the
+Node.js version in `.nvmrc` (`tests/devcontainer.test.mjs` fails if they differ).
+
+- **Node:** change `.nvmrc` and the node feature's `"version"` together.
+- **Base image:** get the new digest with
+  `curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' https://mcr.microsoft.com/v2/devcontainers/base/manifests/bookworm | grep -i docker-content-digest`,
+  set `"image": "mcr.microsoft.com/devcontainers/base:bookworm@sha256:<digest>"`, then rebuild the container and run `npm run verify`.
+- Features are pinned by `.devcontainer/devcontainer-lock.json`; the Dev Containers CLI updates it.
+
 ## Compromised dependency
 
 Use this when a package we depend on (directly or transitively, runtime or dev) is reported malicious or hijacked,

@@ -96,7 +96,7 @@ that adds, moves or removes a path.
 │     ├─ index.html               # the app
 │     ├─ about.html, privacy.html, style-guide.html # static pages, no JavaScript needed (ADR 0013)
 │     └─ 404.html
-├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt, Playwright image pin
+├─ tests/                         # repo-level Vitest tests: lint bans, core import bans, security.txt, Playwright image pin, dev container pins
 ├─ tests/fixtures/                # NAME.spl + hand-written NAME.formatted.spl (+ optional NAME.options.json); run by core/src/fixtures.test.ts; see its README
 ├─ e2e/                           # Playwright: functional/, smoke/, a11y, pages, shell, no-outbound, trusted-types specs + egress fixture
 ├─ e2e/xss/                       # XSS and privacy suite: payloads × input routes × outputs, plus detector self-tests
@@ -253,7 +253,8 @@ machine or CI runner, stealing GitHub tokens, or tampering with the shipped site
 - Never print, read or move credentials (`~/.npmrc` tokens, `~/.config/gh`, SSH keys, cloud credentials, `.env`).
 
 **Configuration:**
-- npm ≥ 12 required (`engines.npm`, `packageManager`, `engine-strict=true`). npm 12 blocks dependency install scripts
+- npm ≥ 12 required (`engines.npm`, `packageManager`, `engine-strict=true`). `packageManager` carries the npm tarball's sha512
+  (`npm@X.Y.Z+sha512.<hex>`); `scripts/setup-npm.sh` checks it before installing (runbook "Bumping npm"). npm 12 blocks dependency install scripts
   unless allowlisted. The allowlist (`npm approve-scripts`) lives in `package.json`. Keep it empty if possible, and every
   entry needs a one-line reason in an ADR.
 - `.npmrc`: `min-release-age=7` (no version younger than 7 days), `save-exact=true`, explicit registry.
@@ -277,7 +278,8 @@ machine or CI runner, stealing GitHub tokens, or tampering with the shipped site
 - No `cache:` in deploy or release jobs. (npm verifies cached tarballs against the lockfile hashes, so this is defence in depth.)
 - harden-runner starts in `egress-policy: audit`. After ~2 weeks of logs, switch to `block` with `allowed-endpoints`
   (npm registry, GitHub, Playwright browser downloads, Lighthouse), recorded in an ADR.
-- Tools run in CI (zizmor, actionlint, pinact) are pinned to exact versions.
+- Tools run in CI (zizmor, actionlint, pinact) are pinned to exact versions, and checked by hash (zizmor: release binary +
+  SHA-256; actionlint: image digest). The dev container's base image is pinned by digest and its Node version equals `.nvmrc`.
 
 **Shipped code:** the security policy's `connect-src 'self'` stops a compromised runtime dependency from sending
 queries anywhere with fetch, XHR, WebSocket or beacon. Top-level navigation is **not** blocked by the policy (a theoretical

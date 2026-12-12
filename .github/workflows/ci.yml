@@ -42,10 +42,23 @@ jobs:
         uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
         with:
           args: -color
+      # zizmor's release binary, checked against its pinned SHA-256 before it runs (no PyPI
+      # dependencies, so nothing unhashed is installed). Bump steps: docs/runbook.md "Bumping zizmor".
       - name: zizmor (Actions security lint)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: pipx run 'zizmor==1.32.0' --format=github .github/workflows
+          ZIZMOR_VERSION: 1.32.0
+          ZIZMOR_SHA256: bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b
+        run: |
+          dir="$RUNNER_TEMP/zizmor"
+          mkdir -p "$dir"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$dir/zizmor.tar.gz" \
+            "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ZIZMOR_SHA256}  $dir/zizmor.tar.gz" | sha256sum --check --strict
+          tar -xzf "$dir/zizmor.tar.gz" -C "$dir" zizmor
+          "$dir/zizmor" --version
+          "$dir/zizmor" --format=github .github/workflows
 
   check:
     name: check

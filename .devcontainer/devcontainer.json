@@ -2,13 +2,15 @@
   "name": "REPO",
 
   // Generic, non-root base image. No cloud/VCS-specific tooling baked in
-  // beyond what's added explicitly via "features" below.
-  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  // beyond what's added explicitly via "features" below. Pinned by the digest of its multi-arch
+  // index (the tag is only a label). Bump steps: docs/runbook.md "Bumping the dev container".
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm@sha256:06701e75787b0b948709e803f95b42cabf37607b1c308c57471d6f0252149d87",
 
   "features": {
-    // Tracks whatever Node.js release is current LTS at build time.
+    // Exactly the Node.js version in .nvmrc (same as CI). Must equal .nvmrc:
+    // tests/devcontainer.test.mjs fails otherwise.
     "ghcr.io/devcontainers/features/node:1": {
-      "version": "lts"
+      "version": "26.13.1"
     },
     // Requested explicitly: GitHub CLI (`gh`).
     "ghcr.io/devcontainers/features/github-cli:1": {}
