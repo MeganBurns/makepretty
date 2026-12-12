@@ -226,6 +226,21 @@ export async function openApp(page: Page, hash = ''): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-app', 'ready');
 }
 
+/**
+ * Sets the address bar's fragment, as pasting a link would, and fails at once if the browser ignored
+ * it. WebKit silently drops fragment changes once a document has made about 200 history changes in
+ * a short time (each hash set counts, and so does the app's replaceState when it reads a link), so a
+ * loop of links needs a fresh document (openApp) every so often.
+ */
+export async function goToHash(page: Page, hash: string): Promise<void> {
+  const took = await page.evaluate((h) => {
+    const before = location.href;
+    location.hash = h;
+    return location.href !== before;
+  }, hash);
+  expect(took, 'the browser ignored the fragment change: open a fresh document first').toBe(true);
+}
+
 /** Clicks without moving the mouse, whatever menu is open. */
 export const press = (page: Page, id: string): Promise<void> =>
   page.locator(`#${id}`).evaluate((el: HTMLElement) => el.click());

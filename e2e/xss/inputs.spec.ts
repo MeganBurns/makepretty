@@ -10,6 +10,7 @@ import {
   expect,
   expectSameText,
   forEachPayload,
+  goToHash,
   openApp,
   press,
   selectAll,
@@ -157,16 +158,13 @@ async function confirmReplace(page: Page): Promise<void> {
   await press(page, 'link-confirm-replace');
 }
 
+// The loops below open a fresh document for each payload: WebKit ignores fragment changes past
+// about 200 history changes per document (see goToHash).
 test('share link, pasted into the address bar of an open page', async ({ page, guard }) => {
-  await openApp(page);
   await forEachPayload(PAYLOADS.filter(fitsInLink), async ({ name, text }) => {
-    await setText(page, { 'text/plain': 'before' }); // also clears the last status message
-    await page.evaluate(
-      (hash) => {
-        location.hash = hash;
-      },
-      v1({ t: text }),
-    );
+    await openApp(page);
+    await setText(page, { 'text/plain': 'before' });
+    await goToHash(page, v1({ t: text }));
     await confirmReplace(page);
     await expect(status(page), name).toContainText('Opened a shared search');
     expectSameText(await editorText(page), text, name);
@@ -176,8 +174,8 @@ test('share link, pasted into the address bar of an open page', async ({ page, g
 });
 
 test('share link options: invalid values are dropped', async ({ page, guard }) => {
-  await openApp(page);
   await forEachPayload(PAYLOADS.filter(fitsInLink), async ({ name, text }) => {
+    await openApp(page);
     const bad = (text + MARK).slice(-8_000);
     await setText(page, { 'text/plain': 'before' });
     const o = {
@@ -189,12 +187,7 @@ test('share link options: invalid values are dropped', async ({ page, guard }) =
       [bad]: bad,
       ['__proto__']: { indent: 2 },
     };
-    await page.evaluate(
-      (hash) => {
-        location.hash = hash;
-      },
-      v1({ t: 'index=web', o }),
-    );
+    await goToHash(page, v1({ t: 'index=web', o }));
     await confirmReplace(page);
     // The message for a link with no valid options.
     await expect(status(page), name).toHaveText('Opened a shared search. Press Format to tidy it.');
@@ -204,17 +197,15 @@ test('share link options: invalid values are dropped', async ({ page, guard }) =
 });
 
 test('malformed share links: the message never quotes the link', async ({ page, guard }) => {
-  await openApp(page);
   await forEachPayload(PAYLOADS, async ({ name, text }) => {
+    await openApp(page);
     const bad = (text + MARK).slice(-8_000);
     for (const [prefix, message] of [
       ['v1:', 'damaged or incomplete'],
       ['v9:', 'newer version'],
     ] as const) {
-      await setText(page, { 'text/plain': 'before' });
-      await page.evaluate((hash) => {
-        location.hash = hash;
-      }, prefix + bad);
+      await setText(page, { 'text/plain': 'before' }); // also clears the last status message
+      await goToHash(page, prefix + bad);
       await expect(status(page), name).toContainText(message);
       expectSameText(await editorText(page), 'before', name);
       await expectNotInPage(page, name);
