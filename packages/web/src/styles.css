@@ -317,6 +317,13 @@ dialog h2 {
   font-size: 1.125rem;
 }
 
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 .dialog-note {
   color: var(--muted);
   font-size: 0.875rem;

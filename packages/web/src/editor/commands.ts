@@ -1,6 +1,6 @@
 // Editor-level actions: Format/Minify as one undoable step, loading an example, and the input cap.
 import { isolateHistory } from '@codemirror/commands';
-import { EditorState, type Extension } from '@codemirror/state';
+import { EditorState, StateField, type Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type { FormatDiagnostic, FormatResult } from '@makepretty/core';
 import { mapOffset } from '../cursor.js';
@@ -38,6 +38,25 @@ export function applyTransform(
     annotations: isolateHistory.of('full'),
   });
   return { kind: 'changed' };
+}
+
+/**
+ * Whether the user changed the text since it was last loaded (first mount, an example or a share
+ * link: all `EXAMPLE_EVENT`). Format and Minify don't count: they only re-lay-out the same search.
+ * Undo/redo do count, to be safe. Used to ask before a new share link replaces the user's work.
+ */
+export const editedSinceLoad = StateField.define<boolean>({
+  create: () => false,
+  update(edited, tr) {
+    if (!tr.docChanged) return edited;
+    if (tr.isUserEvent(EXAMPLE_EVENT)) return false;
+    if (tr.isUserEvent(FORMAT_EVENT)) return edited;
+    return true;
+  },
+});
+
+export function isEdited(state: EditorState): boolean {
+  return state.field(editedSinceLoad, false) ?? false;
 }
 
 /** Replaces the document (e.g. with an example) as one undoable step. */

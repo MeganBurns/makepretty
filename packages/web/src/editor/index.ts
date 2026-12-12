@@ -2,6 +2,7 @@ import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, placeholder } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { splHighlight } from './highlight.js';
+import { editedSinceLoad } from './commands.js';
 import { hiddenCharWarnings } from './hiddenChars.js';
 
 /**
@@ -28,6 +29,7 @@ export function mountEditor(
       EditorView.contentAttributes.of({ 'aria-label': 'SPL editor', 'aria-describedby': helpId }),
       splHighlight(),
       hiddenCharWarnings(),
+      editedSinceLoad,
       placeholder('Paste or type an SPL search here, or pick one from Examples.'),
       ...extra,
     ],

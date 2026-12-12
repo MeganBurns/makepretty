@@ -9,6 +9,7 @@ import {
   describeHiddenChars,
   encodeShare,
   loadedMessage,
+  mustAskBeforeOpening,
   MAX_SHARE_FRAGMENT_CHARS,
   MAX_SHARE_JSON_CHARS,
   SHARE_ERROR_MESSAGES,
@@ -272,5 +273,22 @@ describe('messages', () => {
   it('says when the link brought its own settings', () => {
     expect(loadedMessage({})).toContain('Press Format');
     expect(loadedMessage({ indent: 2 })).toContain('this page only');
+  });
+});
+
+describe('mustAskBeforeOpening', () => {
+  const ok = decodeShare(v1({ t: 'index=new' }));
+  const bad = decodeShare('#v1:@@@');
+
+  it('asks only for a link that opens, over edited text it would change', () => {
+    expect(mustAskBeforeOpening(ok, true, 'index=mine')).toBe(true);
+    expect(mustAskBeforeOpening(ok, false, 'index=mine')).toBe(false);
+    expect(mustAskBeforeOpening(ok, true, 'index=new')).toBe(false);
+  });
+
+  it('never asks for a broken link or a fragment that is not a link', () => {
+    expect(bad.kind).toBe('error');
+    expect(mustAskBeforeOpening(bad, true, 'index=mine')).toBe(false);
+    expect(mustAskBeforeOpening(decodeShare('#top'), true, 'index=mine')).toBe(false);
   });
 });

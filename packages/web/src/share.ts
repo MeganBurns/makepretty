@@ -156,6 +156,19 @@ export function describeHiddenChars(matches: readonly HiddenCharMatch[]): string
   return `Warning: this shared search contains ${count} hidden or look-alike ${noun} (${shown}${more}). They can make a search look different from what it does. Each one is marked in the editor: hover over a mark, or move the cursor next to it, to see what it is.`;
 }
 
+/**
+ * Whether a share link that arrived while the page was open (hashchange) must ask before it replaces
+ * the editor text: only a link that opens, over text the user edited, that it would change. Errors
+ * are just reported, and unedited text (an example or an earlier link) is replaced without asking.
+ */
+export function mustAskBeforeOpening(
+  result: DecodeResult,
+  edited: boolean,
+  currentText: string,
+): boolean {
+  return edited && result.kind === 'ok' && result.text !== currentText;
+}
+
 /** Status line text after a share link opened. */
 export function loadedMessage(options: Partial<FormatOptions>): string {
   return Object.keys(options).length > 0
